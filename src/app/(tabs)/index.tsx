@@ -1,112 +1,143 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PetRow } from '../../components/PetRow';
-import { Button, Chip, Empty, IconButton, Input, Note, T } from '../../components/ui';
-import { titleOf } from '../../lib/format';
-import { distanceKm, getMyCoords, UB_CENTER } from '../../lib/geo';
-import { listNearby, usesApi } from '../../lib/reports';
-import type { Coords, Report, Species, Status } from '../../lib/types';
-import { color } from '../../theme';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import type { IconName } from '../../components/icons';
+import { PhotoTile, SponsorCard } from '../../components/pieces';
+import { Screen } from '../../components/Screen';
+import { Badge, Button, Icon, IconBox, ListCard, Photo, Row, SectionTitle, T, TextLink } from '../../components/ui';
+import { sampleReports } from '../../data/reports';
+import { clinics } from '../../data/samples';
+import { ageOf, formatKm, shortDate, speciesName } from '../../lib/format';
+import { distanceKm } from '../../lib/geo';
+import { useNotifs } from '../../lib/notifs';
+import { setState, useStore } from '../../lib/store';
+import type { Report } from '../../lib/types';
+import { useNearby } from '../../lib/useNearby';
+import { color, font } from '../../theme';
 
-const RADII = [5, 10, 25];
+const QUICK: { icon: IconName; label: string; to: string; red?: boolean }[] = [
+  { icon: 'store', label: 'Дэлгүүр', to: '/shop' },
+  { icon: 'heart', label: 'Үрчлэх', to: '/adopt' },
+  { icon: 'hand-heart', label: 'Үрчлүүлэх', to: '/adopt-post' },
+  { icon: 'siren', label: 'Яаралтай', to: '/urgent', red: true },
+];
 
-export default function SearchScreen() {
+export default function Home() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
-  const [center, setCenter] = useState<Coords | null>(null);
-  const [notice, setNotice] = useState('');
-  const [status, setStatus] = useState<Status>('lost');
-  const [species, setSpecies] = useState<Species | undefined>();
-  const [radiusKm, setRadiusKm] = useState(10);
-  const [text, setText] = useState('');
-  const [reports, setReports] = useState<Report[] | null>(null);
-  const [error, setError] = useState('');
+  const { user, pets } = useStore();
+  const { list, center } = useNearby();
+  const notifs = useNotifs().slice(0, 3);
+  const [q, setQ] = useState('');
+  const name = user?.name ?? '';
+  const ask = (text: string) => { router.push(text ? { pathname: '/chat', params: { q: text } } : '/chat'); setQ(''); };
 
-  const locate = useCallback(async () => {
-    setCenter(null);
-    setNotice('');
-    const me = await getMyCoords();
-    if (!me) {
-      setNotice('Байршил олдсонгүй тул Сүхбаатарын талбайгаас хайж байна. Утасныхаа байршлыг асаагаад дээрх товчийг дарна уу.');
-      setCenter(UB_CENTER);
-    } else if (!usesApi && distanceKm(me, UB_CENTER) > 50) {
-      setNotice('Жишээ зарууд Улаанбаатарт байгаа тул Сүхбаатарын талбайгаас хайж байна.');
-      setCenter(UB_CENTER);
-    } else {
-      setCenter(me);
-    }
-  }, []);
-
-  useEffect(() => {
-    locate();
-  }, [locate]);
-
-  // Шүүлтүүр өөрчлөгдөх, эсвэл энэ дэлгэц рүү буцаж ирэх бүрд дахин уншина.
-  const load = useCallback(() => {
-    if (!center) return;
-    let stale = false;
-    setError('');
-    listNearby({ ...center, radiusKm, status, species }).then(
-      (rows) => { if (!stale) setReports(rows); },
-      (e: Error) => { if (!stale) { setReports([]); setError(e.message); } },
-    );
-    return () => { stale = true; };
-  }, [center, radiusKm, status, species]);
-  useFocusEffect(load);
-
-  const needle = text.trim().toLowerCase();
-  const shown = (reports ?? []).filter((r) =>
-    [titleOf(r), r.place, r.description].join(' ').toLowerCase().includes(needle));
-  const loading = !center || !reports;
+  // Ойролцоо зар байхгүй бол жишээг харуулна.
+  const near = (kind: Report['kind']) => (list ?? []).filter((r) => r.kind === kind).sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt))[0];
+  const pick = (kind: Report['kind'], id: string) => list?.find((r) => r.id === id) ?? near(kind) ?? sampleReports.find((r) => r.id === id)!;
+  const tiles = [pick('lost', 's1'), pick('found', 's5')];
+  const byDistance = clinics.map((c) => ({ ...c, km: distanceKm(center.coords, c) })).sort((a, b) => a.km - b.km);
 
   return (
-    <FlatList
-      data={loading ? [] : shown}
-      keyExtractor={(r) => r.id}
-      renderItem={({ item }) => (
-        <PetRow report={item} onPress={() => router.push({ pathname: '/pet/[id]', params: { id: item.id } })} />
-      )}
-      contentContainerStyle={{ padding: 20, paddingTop: insets.top + 16, gap: 16 }}
-      keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={
-        <View style={{ gap: 16 }}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <T v="h1" accessibilityRole="header">Амьтан хайх</T>
-              <T v="small">{loading ? 'Ойролцоох заруудыг хайж байна…' : `${radiusKm} км орчимд ${shown.length} зар байна`}</T>
-            </View>
-            <IconButton name="refresh-cw" label="Байршлыг шинэчлэх" onPress={locate} />
+    <Screen tab="home" root onTitle={() => router.push('/profile')} title={`Сайн уу, ${name}`} sub={pets.length ? 'Амьтад тань өнөөдөр сайн байна' : 'PetFinder-т тавтай морил'}>
+      <View style={s.hero}>
+        <Photo src="hero" style={{ height: 270 }} />
+        <View style={{ padding: 20, paddingTop: 8, gap: 16 }}>
+          <T v="h1" c={color.inverse}>{name}, амьтан тань өнөөдөр ямар байна?</T>
+          <View style={s.ask}>
+            <TextInput value={q} onChangeText={setQ} onSubmitEditing={() => ask(q.trim())} placeholder="Асуултаа бичнэ үү" placeholderTextColor={color.muted}
+              accessibilityLabel="PET AI-аас асуух" returnKeyType="send" style={s.askInput} />
+            <Pressable accessibilityRole="button" accessibilityLabel="Асуух" onPress={() => ask(q.trim())} style={s.askButton}>
+              <Icon name="arrow-right" tint={color.inverse} />
+            </Pressable>
           </View>
-          <Input value={text} onChangeText={setText} placeholder="Нэр, үүлдэр, газраар хайх"
-            accessibilityLabel="Зар хайх" returnKeyType="search" />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Chip label="Төөрсөн" on={status === 'lost'} onPress={() => setStatus('lost')} />
-            <Chip label="Олдсон" on={status === 'found'} onPress={() => setStatus('found')} />
-            <Chip label="Нохой" on={species === 'dog'} onPress={() => setSpecies(species === 'dog' ? undefined : 'dog')} />
-            <Chip label="Муур" on={species === 'cat'} onPress={() => setSpecies(species === 'cat' ? undefined : 'cat')} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <T v="small">Радиус</T>
-            {RADII.map((km) => (
-              <Chip key={km} label={`${km} км`} on={radiusKm === km} onPress={() => setRadiusKm(km)} />
+          <View style={{ gap: 8, alignItems: 'flex-start' }}>
+            {['Ямар хоол тохирох вэ?', 'Хоол идэхгүй байна', 'Вакцины хугацаа'].map((text) => (
+              <Pressable key={text} accessibilityRole="button" onPress={() => ask(text)} style={s.askChip}><T v="smallBold">{text}</T></Pressable>
             ))}
           </View>
-          {notice ? <Note icon="map-pin" tone="orange">{notice}</Note> : null}
-          {error ? <Note icon="circle-alert" tone="red">{error}</Note> : null}
-          {error ? <Button label="Дахин оролдох" icon="refresh-cw" kind="soft" onPress={load} /> : null}
         </View>
-      }
-      ListEmptyComponent={
-        loading ? <ActivityIndicator color={color.brand} style={{ marginTop: 40 }} />
-          : error ? undefined
-          : <Empty icon="search" title="Зар олдсонгүй" text="Радиусаа томруулах, эсвэл шүүлтүүрээ өөрчлөөд үзээрэй." />
-      }
-      ListFooterComponent={
-        usesApi || loading ? undefined
-          : <T v="caption">«Жишээ» тэмдэгтэй зарууд зохиомол. Зураг: Oxford-IIIT Pet Dataset, CC BY-SA 4.0, засварласан.</T>
-      }
-    />
+      </View>
+
+      <Row style={{ gap: 7.3 }}>
+        {QUICK.map((x) => (
+          <Pressable key={x.label} accessibilityRole="button" onPress={() => router.push(x.to)}
+            style={({ pressed }) => [s.quick, x.red && { backgroundColor: color.redSoft, borderColor: color.redSoft }, pressed && { opacity: 0.7 }]}>
+            <Icon name={x.icon} size={22} tint={x.red ? color.red : color.brand} />
+            <T v="captionBold" c={x.red ? color.red : color.text} numberOfLines={1} adjustsFontSizeToFit>{x.label}</T>
+          </Pressable>
+        ))}
+      </Row>
+
+      <ListCard title="Миний амьтад" right={<TextLink label="Бүгд" onPress={() => router.navigate('/pets')} />}>
+        {pets.slice(0, 3).map((p) => {
+          const next = p.vaccines.filter((v) => v.kind === 'vaccine' && v.next).sort((a, b) => a.next.localeCompare(b.next))[0];
+          const soon = next && new Date(next.next).getTime() - Date.now() < 14 * 86400_000;
+          return (
+            <Pressable key={p.id} accessibilityRole="button" onPress={() => { setState({ petId: p.id }); router.navigate('/pets'); }}>
+              <Row>
+                <Photo src={p.photo} style={{ width: 48, height: 48, borderRadius: 12 }} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T v="smallBold">{p.name}</T>
+                  <T v="caption">{[p.breed || speciesName[p.species], ageOf(p.born), `${p.weight} кг`].join(' · ')}</T>
+                </View>
+                {next ? <Badge center label={`Вакцин ${shortDate(next.next)}`} tone={soon ? 'orange' : 'mint'} /> : null}
+              </Row>
+            </Pressable>
+          );
+        })}
+        {pets.length ? null : <Button label="Амьтнаа бүртгэх" icon="plus" kind="soft" onPress={() => router.push('/pet-form')} />}
+      </ListCard>
+
+      <View style={{ gap: 12 }}>
+        <SectionTitle title="Алга болсон, олдсон" right={<TextLink label="Бүгд" onPress={() => router.navigate('/find')} />} />
+        <Row style={{ alignItems: 'stretch' }}>
+          {tiles.map((r) => (
+            <View key={r.id} style={{ flex: 1 }}>
+              <PhotoTile full photo={r.photo} badge={r.kind === 'lost' ? 'Төөрсөн' : 'Олдсон'} tone={r.kind === 'lost' ? 'orange' : 'mint'}
+                title={r.name || speciesName[r.species]} text={`${r.kind === 'lost' ? r.breed || r.color : r.breed.replace(/ муур$/, '') || r.color} · ${r.place}`} onPress={() => router.push(`/pet/${r.id}`)} />
+            </View>
+          ))}
+        </Row>
+        <Row>
+          <Button label="Алга болсон" onPress={() => router.push('/report?kind=lost')} style={{ flex: 1 }} />
+          <Button label="Олдсон" kind="soft" onPress={() => router.push('/report?kind=found')} style={{ flex: 1 }} />
+        </Row>
+      </View>
+
+      {notifs.length ? (
+        <ListCard title="Сүүлийн үйл явдал" right={<TextLink label="Мэдэгдэл" onPress={() => router.push('/notifications')} />}>
+          {notifs.map((n) => (
+            <Pressable key={n.id} accessibilityRole="button" onPress={() => router.navigate(n.to)}>
+              <Row>
+                <IconBox name={n.icon} tone={n.soon ? 'orange' : 'mint'} size={40} />
+                <View style={{ flex: 1, gap: 2 }}><T v="smallBold">{n.title}</T><T v="caption">{n.text}</T></View>
+              </Row>
+            </Pressable>
+          ))}
+        </ListCard>
+      ) : null}
+
+      <ListCard title="Ойролцоох эмнэлэг" right={<TextLink label="Бүгд" onPress={() => router.push('/vets')} />}>
+        {byDistance.slice(0, 2).map((c) => (
+          <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/vet/${c.id}`)}>
+            <Row>
+              <IconBox name="stethoscope" size={40} />
+              <View style={{ flex: 1, gap: 2 }}><T v="smallBold">{c.name}</T><T v="caption">{`${c.district} · ${formatKm(c.km)} · ${c.hours}`}</T></View>
+              <Icon name="chevron-right" />
+            </Row>
+          </Pressable>
+        ))}
+      </ListCard>
+      <SponsorCard />
+    </Screen>
   );
 }
+
+const s = StyleSheet.create({
+  hero: { backgroundColor: color.brand, borderRadius: 14, overflow: 'hidden' },
+  ask: { height: 56, flexDirection: 'row', alignItems: 'center', backgroundColor: color.card, borderRadius: 10, paddingLeft: 16, paddingRight: 6 },
+  askInput: { flex: 1, minWidth: 0, height: 56, fontFamily: font.regular, fontSize: 15, color: color.text },
+  askButton: { width: 44, height: 44, borderRadius: 8, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
+  askChip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 8, backgroundColor: color.card },
+  quick: { flex: 1, height: 75, gap: 8, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
+});

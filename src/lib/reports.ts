@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { distanceKm } from './geo';
-import { samples } from './samples';
-import type { NearbyQuery, NewReport, Report } from './types';
+import { sampleReports } from '../data/reports';
+import type { NearbyQuery, Report, ReportInfo } from './types';
 
 // Апп хоёр горимтой:
 //   1. EXPO_PUBLIC_API_URL хоосон: жишээ зарууд + энэ утсанд хадгалсан таны зарууд.
@@ -20,54 +20,58 @@ export function listMine(): Promise<Report[]> {
 export function getReport(id: string): Promise<Report | null> {
   return usesApi ? remote.get(id) : local.get(id);
 }
-export function createReport(input: NewReport): Promise<Report> {
+export function createReport(input: ReportInfo): Promise<Report> {
   return usesApi ? remote.create(input) : local.create(input);
 }
+/** Амьтан эзэндээ очсон гэж тэмдэглэнэ. */
 export function markFound(id: string): Promise<Report> {
   return usesApi ? remote.markFound(id) : local.markFound(id);
 }
 
+const blank = { kind: 'lost', name: '', breed: '', color: '', size: '', condition: '', place: '', phone: '' } as const;
+
 /* ---------- 1. Утсан доторх өгөгдөл ---------- */
 
 const PREFIX = 'report:';
-type Stored = Omit<Report, 'photo' | 'mine' | 'sample'> & { photoUri: string };
+type Stored = Omit<Report, 'mine' | 'sample' | 'distanceKm'>;
 
-const fromStored = ({ photoUri, ...r }: Stored): Report => ({
-  ...r, photo: { uri: photoUri }, mine: true, sample: false,
-});
+// Аппын эхний хувилбар зургийг photoUri гэж хадгалдаг байсан тул хоёуланг нь уншина.
+function fromStored(json: string): Report {
+  const { photoUri, ...r } = JSON.parse(json);
+  return { ...blank, ...r, photo: r.photo ?? photoUri, mine: true, sample: false };
+}
 
 const local = {
   async mine() {
     const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
     const rows = await AsyncStorage.multiGet(keys);
-    return rows
-      .flatMap(([, json]) => (json ? [fromStored(JSON.parse(json))] : []))
-      .sort((a, b) => Number(b.id) - Number(a.id));
+    return rows.flatMap(([, json]) => (json ? [fromStored(json)] : [])).sort((a, b) => Number(b.id) - Number(a.id));
   },
   async list(q: NearbyQuery) {
-    return [...(await local.mine()), ...samples]
-      .filter((r) => r.status === q.status && (!q.species || r.species === q.species))
+    return [...(await local.mine()), ...sampleReports]
+      .filter((r) => r.status === 'lost' && (!q.kind || r.kind === q.kind) && (!q.species || r.species === q.species))
       .map((r) => ({ ...r, distanceKm: distanceKm(q, r) }))
       .filter((r) => r.distanceKm <= q.radiusKm)
       .sort((a, b) => a.distanceKm - b.distanceKm);
   },
   async get(id: string) {
-    const sample = samples.find((r) => r.id === id);
+    const sample = sampleReports.find((r) => r.id === id);
     if (sample) return sample;
     const json = await AsyncStorage.getItem(PREFIX + id);
-    return json ? fromStored(JSON.parse(json)) : null;
+    return json ? fromStored(json) : null;
   },
-  async create(input: NewReport) {
+  async create(input: ReportInfo) {
     const stored: Stored = { ...input, id: String(Date.now()), status: 'lost' };
     await AsyncStorage.setItem(PREFIX + stored.id, JSON.stringify(stored));
-    return fromStored(stored);
+    return fromStored(JSON.stringify(stored));
   },
   async markFound(id: string) {
-    const json = await AsyncStorage.getItem(PREFIX + id);
-    if (!json) throw new Error('Зар олдсонгүй.');
-    const stored: Stored = { ...JSON.parse(json), status: 'found', foundAt: new Date().toISOString() };
+    const report = await local.get(id);
+    if (!report || report.sample) throw new Error('Зар олдсонгүй.');
+    const { mine, sample, ...rest } = report;
+    const stored: Stored = { ...rest, status: 'found', foundAt: new Date().toISOString() };
     await AsyncStorage.setItem(PREFIX + id, JSON.stringify(stored));
-    return fromStored(stored);
+    return { ...stored, mine, sample };
   },
 };
 
@@ -87,7 +91,7 @@ async function myIds(): Promise<string[]> {
 }
 
 function fromApi({ photoUrl, id, ...r }: ApiReport, mine: string[]): Report {
-  return { ...r, id: String(id), photo: { uri: photoUrl }, mine: mine.includes(String(id)), sample: false };
+  return { ...blank, ...r, id: String(id), photo: photoUrl, mine: mine.includes(String(id)), sample: false };
 }
 
 async function request(path: string, init?: RequestInit) {
@@ -108,8 +112,9 @@ async function request(path: string, init?: RequestInit) {
 
 const remote = {
   async list(q: NearbyQuery) {
+    // API зөвхөн төөрсөн амьтны зартай. «Олдсон» шүүлтүүр эзэндээ очсоныг нь харуулна.
     const params = [
-      `lat=${q.latitude}`, `lng=${q.longitude}`, `radiusKm=${q.radiusKm}`, `status=${q.status}`,
+      `lat=${q.latitude}`, `lng=${q.longitude}`, `radiusKm=${q.radiusKm}`, `status=${q.kind ?? 'lost'}`,
       ...(q.species ? [`species=${q.species}`] : []),
     ].join('&');
     const mine = await myIds();
@@ -126,16 +131,18 @@ const remote = {
     const row: ApiReport | null = await request(`/reports/${id}`);
     return row ? fromApi(row, await myIds()) : null;
   },
-  async create(input: NewReport) {
-    // API-д нэр, газрын нэрийн талбар байхгүй тул тайлбарт нь нэмж илгээнэ.
+  async create(input: ReportInfo) {
+    if (input.kind === 'found') throw new Error('Серверт олсон амьтны зар хүлээн авах хэсэг хараахан байхгүй.');
+    // API-д эдгээр талбар байхгүй тул тайлбарт нь нэмж илгээнэ. Утасны дугаарыг илгээхгүй.
     const description = [
-      input.name && `Нэр: ${input.name}.`, input.place && `Газар: ${input.place}.`, input.description,
+      input.name && `Нэр: ${input.name}.`, input.breed && `Үүлдэр: ${input.breed}.`, input.color && `Өнгө: ${input.color}.`,
+      input.size && `Хэмжээ: ${input.size}.`, input.place && `Газар: ${input.place}.`, input.description,
     ].filter(Boolean).join(' ');
     const row: ApiReport | null = await request('/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        species: input.species, description, photoUrl: input.photoUri,
+        species: input.species, description, photoUrl: input.photo,
         latitude: input.latitude, longitude: input.longitude, lastSeenAt: input.lastSeenAt,
       }),
     });

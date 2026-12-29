@@ -1,4 +1,7 @@
 import * as Location from 'expo-location';
+import { useEffect, useSyncExternalStore } from 'react';
+import { usesApi } from './reports';
+import { getState } from './store';
 import type { Coords } from './types';
 
 /** Сүхбаатарын талбай. Утасны байршил олдохгүй үед эндээс хайна. */
@@ -39,4 +42,38 @@ export async function getMyCoords(): Promise<Coords | null> {
   } catch {
     return null;
   }
+}
+
+/* Хайлтын төв. Бүх дэлгэц нэг байршлыг хамтдаа ашиглана. */
+
+type Center = { coords: Coords; ready: boolean; notice: string };
+let center: Center = { coords: UB_CENTER, ready: false, notice: '' };
+const listeners = new Set<() => void>();
+const publish = (next: Center) => {
+  center = next;
+  listeners.forEach((l) => l());
+};
+
+export async function locate() {
+  publish({ ...center, ready: false, notice: '' });
+  const fallback = (notice: string) => publish({ coords: UB_CENTER, ready: true, notice });
+  if (!getState().settings.location) return fallback('Тохиргоонд байршил унтраалттай тул Сүхбаатарын талбайгаас хайж байна.');
+  const me = await getMyCoords();
+  if (!me) return fallback('Байршил олдсонгүй тул Сүхбаатарын талбайгаас хайж байна.');
+  if (!usesApi && distanceKm(me, UB_CENTER) > 50) {
+    return fallback('Жишээ зарууд Улаанбаатарт байгаа тул Сүхбаатарын талбайгаас хайж байна.');
+  }
+  publish({ coords: me, ready: true, notice: '' });
+}
+
+/** ask: байршлын зөвшөөрлийг энэ дэлгэц дээр асуух эсэх. */
+export function useCenter(ask = false) {
+  const value = useSyncExternalStore(
+    (l) => { listeners.add(l); return () => listeners.delete(l); },
+    () => center, () => center,
+  );
+  useEffect(() => {
+    if (ask && !center.ready) locate();
+  }, [ask]);
+  return value;
 }

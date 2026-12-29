@@ -1,38 +1,55 @@
-import type { ImageSourcePropType } from 'react-native';
-
 export type Species = 'dog' | 'cat';
 export type Status = 'lost' | 'found';
 export type Coords = { latitude: number; longitude: number };
 
-export type Report = Coords & {
-  id: string;
+/** lost: эзэн нь хайж байна. found: олсон хүн эзнийг нь хайж байна. */
+export type Kind = 'lost' | 'found';
+
+export type ReportInfo = Coords & {
+  kind: Kind;
   species: Species;
-  name?: string;
-  place?: string;
+  name: string;
+  breed: string;
+  color: string;
+  size: string;
+  condition: string;
   description: string;
-  photo: ImageSourcePropType;
+  place: string;
+  phone: string;
+  /** Жишээ зургийн нэр, утасны зураг (data:) эсвэл https холбоос. */
+  photo: string;
   lastSeenAt: string;
+};
+
+export type Report = ReportInfo & {
+  id: string;
+  /** found болвол амьтан эзэндээ очсон, зар хаагдсан гэсэн үг. */
   status: Status;
   foundAt?: string | null;
   distanceKm?: number;
-  /** Энэ утаснаас оруулсан зар. Зөвхөн ийм зарыг «олдсон» болгож болно. */
+  /** Энэ утаснаас оруулсан зар. */
   mine: boolean;
   /** Аппад суулгасан зохиомол зар. */
   sample: boolean;
 };
 
-export type NewReport = Coords & {
+export type NearbyQuery = Coords & { radiusKm: number; kind?: Kind; species?: Species };
+
+export type Vaccine = { name: string; date: string; next: string; kind: 'vaccine' | 'pill' };
+export type Pet = {
+  id: string;
   species: Species;
   name: string;
-  place: string;
-  description: string;
-  /** Жишээ горимд утасны зураг, API горимд https холбоос. */
-  photoUri: string;
-  lastSeenAt: string;
-};
-
-export type NearbyQuery = Coords & {
-  radiusKm: number;
-  status: Status;
-  species?: Species;
+  breed: string;
+  sex: 'Эр' | 'Эм';
+  born: string;
+  weight: number;
+  weights: { month: number; kg: number }[];
+  color: string;
+  allergy: string;
+  mark: string;
+  history: string;
+  photo: string;
+  vaccines: Vaccine[];
+  visits: { name: string; date: string }[];
 };
