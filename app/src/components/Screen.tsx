@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInbox } from '../lib/chats';
 import { useNotifs } from '../lib/notifs';
-import { color, font, NAV_HEIGHT, shadow } from '../theme';
+import { color, font, NAV_HEIGHT, shadow, themed } from '../theme';
 import type { IconName } from './icons';
 import { Icon, IconButton, Row, T } from './ui';
 
@@ -31,10 +31,10 @@ export function BottomNav({ active }: { active: TabName }) {
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.name === 'chats' && unread ? 'Чат, шинэ мессежтэй' : t.label} accessibilityState={{ selected: on }}
             onPress={() => (router.canDismiss() ? router.dismissTo(t.path) : router.navigate(t.path))} style={[s.tab, on && { backgroundColor: color.mint }]}>
             <View>
-              <Icon name={t.icon} size={24} tint={on ? color.brand : color.muted} />
+              <Icon name={t.icon} size={24} tint={on ? color.accent : color.muted} />
               {t.name === 'chats' && unread ? <View style={s.dot} /> : null}
             </View>
-            <T v="caption" c={on ? color.brand : color.muted} numberOfLines={1} maxFontSizeMultiplier={1}
+            <T v="caption" c={on ? color.accent : color.muted} numberOfLines={1} maxFontSizeMultiplier={1}
               style={{ fontFamily: on ? font.semi : font.regular, fontSize: 13, lineHeight: 17 }}>{t.label}</T>
           </Pressable>
         );
@@ -85,7 +85,7 @@ export function Screen({ children, tab, root, onRefresh, footer, scrollRef, ...h
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.brand} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={color.accent} /> : undefined}
         contentContainerStyle={{ padding: 20, paddingTop: top + 8, gap: 20, paddingBottom: tab ? NAV_HEIGHT + Math.max(bottom, 24) + 32 : bottom + 32 }}>
         {title ? <Header title={title} back={back} {...rest} /> : null}
         {children}
@@ -96,8 +96,8 @@ export function Screen({ children, tab, root, onRefresh, footer, scrollRef, ...h
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   nav: { position: 'absolute', left: 16, right: 16, height: NAV_HEIGHT, flexDirection: 'row', padding: 8, borderRadius: 14, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, ...(shadow as object) },
   dot: { position: 'absolute', right: -5, top: -3, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: color.card, backgroundColor: color.orange },
   tab: { flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 4 },
-});
+}));

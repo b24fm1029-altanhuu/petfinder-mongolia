@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Auth, EmailField, PasswordField } from '../components/Auth';
 import { Button, Note } from '../components/ui';
 import { login } from '../lib/session';
+import { useTheme } from '../theme';
 
 export default function Login() {
+  useTheme();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

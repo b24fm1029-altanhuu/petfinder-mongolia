@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { ReportRow } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Icon, Loading, Photo, Row, SectionTitle, Sheet, T, toast } from '../../components/ui';
@@ -10,9 +10,10 @@ import { findMatches, pairKey } from '../../lib/match';
 import { getReport, listNearby } from '../../lib/reports';
 import { setState, useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
-import { color } from '../../theme';
+import { color, themed, useTheme } from '../../theme';
 
 export default function MatchScreen() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -61,7 +62,7 @@ export default function MatchScreen() {
           </View>
           <Card>
             <Row style={{ gap: 12 }}>
-              <View style={s.ring}><T v="smallBold" c={color.brand}>{top.percent}%</T></View>
+              <View style={s.ring}><T v="smallBold" c={color.accent}>{top.percent}%</T></View>
               <View style={{ flex: 1 }}>
                 <T v="h2">Юугаараа төстэй вэ?</T>
                 <T v="caption">Бичсэн мэдээллээр тооцсон</T>
@@ -69,7 +70,7 @@ export default function MatchScreen() {
             </Row>
             {top.factors.map(([label, n]) => (
               <View key={label} style={{ gap: 8 }}>
-                <Row><T v="smallBold" style={{ flex: 1 }}>{label}</T><T v="smallBold" c={color.brand}>{n}%</T></Row>
+                <Row><T v="smallBold" style={{ flex: 1 }}>{label}</T><T v="smallBold" c={color.accent}>{n}%</T></Row>
                 <View style={s.track}><View style={[s.fill, { width: `${n}%` }]} /></View>
               </View>
             ))}
@@ -104,9 +105,9 @@ function Side({ photo, label, right, onPress }: { photo: string; label: string; 
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   hero: { backgroundColor: color.brand, borderRadius: 14, padding: 20, gap: 12 },
   ring: { width: 56, height: 56, borderRadius: 28, borderWidth: 4, borderColor: color.green, alignItems: 'center', justifyContent: 'center' },
   track: { height: 8, borderRadius: 4, backgroundColor: color.mint, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: color.green },
-});
+}));

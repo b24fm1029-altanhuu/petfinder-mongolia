@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
-import { Button, Card, ItemRow, Sheet, T, Toggle, toast } from '../components/ui';
+import { Button, Card, Chips, ItemRow, Sheet, T, Toggle, toast } from '../components/ui';
 import { askReminders, testReminder } from '../lib/reminders';
 import { locate } from '../lib/geo';
 import { deleteAccount, logout } from '../lib/session';
 import { setState, useStore, type Settings } from '../lib/store';
+import { useTheme } from '../theme';
 
-type Key = Exclude<keyof Settings, 'radius'>;
+type Key = Exclude<keyof Settings, 'radius' | 'theme'>;
+
+const THEMES = [['auto', 'Утасны дагуу'], ['light', 'Цайвар'], ['dark', 'Харанхуй']] as const;
 
 export default function SettingsScreen() {
+  useTheme();
   const { settings } = useStore();
   const [sheet, setSheet] = useState<'' | 'out' | 'delete'>('');
   const [busy, setBusy] = useState(false);
@@ -45,6 +49,7 @@ export default function SettingsScreen() {
   }
   return (
     <Screen title="Тохиргоо">
+      <Card title="Өнгө"><Chips options={THEMES} value={settings.theme} onChange={(theme) => setState((s) => ({ settings: { ...s.settings, theme } }))} /></Card>
       {groups.map(([title, rows]) => (
         <Card key={title} title={title}>
           {rows.map(([key, icon, name, text]) => <ItemRow key={key} plain icon={icon} title={name} text={text} right={<Toggle label={name} on={settings[key]} onChange={(on) => set(key, on)} />} />)}

@@ -1,16 +1,17 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Pressable, StyleSheet, TextInput, View, type ScrollView } from 'react-native';
+import { AppState, Pressable, TextInput, View, type ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
 import { Button, Empty, Failed, Icon, Loading, Note, Photo, Row, Sheet, T, toast } from '../../components/ui';
 import { getChat, listMessages, markRead, sendMessage, setBlocked, type ChatInfo, type ChatMessage } from '../../lib/chats';
 import { dayKey, formatTime, shortDate } from '../../lib/format';
-import { color, font } from '../../theme';
+import { color, font, themed, useTheme } from '../../theme';
 
 type Pending = { key: string; body: string; failed: boolean };
 
 export default function ChatScreen() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
@@ -166,7 +167,7 @@ function Bubble({ mine, body, foot, failed }: { mine: boolean; body: string; foo
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   about: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, backgroundColor: color.mint },
   bubble: { maxWidth: '82%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 16, gap: 2 },
   mine: { alignSelf: 'flex-end', backgroundColor: color.brand, borderBottomRightRadius: 4 },
@@ -174,4 +175,4 @@ const s = StyleSheet.create({
   footer: { paddingHorizontal: 16, paddingTop: 10, gap: 8, borderTopWidth: 1, borderColor: color.line, backgroundColor: color.card },
   input: { flex: 1, minHeight: 48, maxHeight: 130, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 24, borderWidth: 1, borderColor: color.line, backgroundColor: color.page, fontFamily: font.regular, fontSize: 17, color: color.text },
   send: { width: 48, height: 48, borderRadius: 24, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
-});
+}));

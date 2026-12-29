@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { PanResponder, StyleSheet, View } from 'react-native';
+import { PanResponder, View } from 'react-native';
 import { setState, useStore } from '../lib/store';
-import { color } from '../theme';
+import { color, themed } from '../theme';
 import { Row, T } from './ui';
 
 const MIN = 1;
@@ -27,7 +27,7 @@ export function RadiusSlider() {
   const at = ((radius - MIN) / (MAX - MIN)) * width;
   return (
     <View style={{ gap: 8 }}>
-      <Row><T v="smallBold" style={{ flex: 1 }}>Хайх зай</T><T v="smallBold" c={color.brand}>{radius} км</T></Row>
+      <Row><T v="smallBold" style={{ flex: 1 }}>Хайх зай</T><T v="smallBold" c={color.accent}>{radius} км</T></Row>
       <View {...pan.panHandlers} style={s.area} accessible accessibilityRole="adjustable" accessibilityLabel="Хайх зай"
         accessibilityValue={{ min: MIN, max: MAX, now: radius }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => setRadius(Math.min(MAX, Math.max(MIN, radius + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
@@ -39,9 +39,9 @@ export function RadiusSlider() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   area: { height: 40, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3, backgroundColor: color.mint, overflow: 'hidden' },
   fill: { height: 6, backgroundColor: color.brand },
-  thumb: { position: 'absolute', width: 24, height: 24, borderRadius: 12, borderWidth: 4, borderColor: color.brand, backgroundColor: color.card },
-});
+  thumb: { position: 'absolute', width: 24, height: 24, borderRadius: 12, borderWidth: 4, borderColor: color.accent, backgroundColor: color.card },
+}));

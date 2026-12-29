@@ -1,19 +1,20 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen } from '../../components/Screen';
-import { Button, Empty, Failed, Loading, Note, Photo, Row, T } from '../../components/ui';
+import { Button, Empty, Failed, Note, Photo, Row, RowBones, T, Tap } from '../../components/ui';
 import { refreshInbox, useInbox, type ChatInfo } from '../../lib/chats';
 import { timeAgo } from '../../lib/format';
-import { color } from '../../theme';
+import { color, themed, useTheme } from '../../theme';
 
 export default function Chats() {
+  useTheme();
   const router = useRouter();
   const { chats, error } = useInbox();
   useFocusEffect(useCallback(() => { refreshInbox(); }, []));
   return (
     <Screen tab="chats" root title="Чат" onRefresh={refreshInbox}>
-      {!chats ? (error ? <Failed text={error} onRetry={refreshInbox} /> : <Loading />) : (
+      {!chats ? (error ? <Failed text={error} onRetry={refreshInbox} /> : <RowBones size={60} />) : (
         <>
           {error ? <Note icon="circle-alert" tone="red">{error}</Note> : null}
           {chats.map((c) => <ChatRow key={c.id} chat={c} onPress={() => router.push(`/chat/${c.id}`)} />)}
@@ -31,8 +32,8 @@ export default function Chats() {
 function ChatRow({ chat, onPress }: { chat: ChatInfo; onPress: () => void }) {
   const fresh = chat.unread > 0;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${chat.name}${fresh ? `, ${chat.unread} шинэ мессеж` : ''}`} onPress={onPress}
-      style={({ pressed }) => [s.row, (pressed || fresh) && { borderColor: color.brand }]}>
+    <Tap accessibilityRole="button" accessibilityLabel={`${chat.name}${fresh ? `, ${chat.unread} шинэ мессеж` : ''}`} onPress={onPress}
+      style={[s.row, fresh && { borderColor: color.accent }]} pressedStyle={{ borderColor: color.accent }}>
       <Photo src={chat.photo} style={{ width: 60, height: 60, borderRadius: 14 }} />
       <View style={{ flex: 1, gap: 2 }}>
         <Row style={{ gap: 8 }}><T v="bold" numberOfLines={1} style={{ flex: 1 }}>{chat.name}</T><T v="caption">{timeAgo(chat.lastAt)}</T></Row>
@@ -42,11 +43,11 @@ function ChatRow({ chat, onPress }: { chat: ChatInfo; onPress: () => void }) {
           {fresh ? <View style={s.count}><T v="captionBold" c={color.inverse}>{chat.unread > 99 ? '99+' : chat.unread}</T></View> : null}
         </Row>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   row: { flexDirection: 'row', gap: 14, alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   count: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center' },
-});
+}));

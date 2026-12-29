@@ -4,8 +4,10 @@ import { Banner, Button, Card, Empty, ItemRow, Note, T, TextLink } from '../comp
 import { daysLeft, formatDate } from '../lib/format';
 import { findVets } from '../lib/geo';
 import { usePet } from '../lib/store';
+import { useTheme } from '../theme';
 
 export default function Health() {
+  useTheme();
   const router = useRouter();
   const pet = usePet();
   if (!pet) return <Screen tab="pets" title="Эрүүл мэнд"><Empty icon="heart-pulse" title="Эхлээд амьтнаа бүртгэнэ үү" text="Вакцин, үзлэгийг эндээс харна."><Button label="Амьтан бүртгэх" icon="plus" onPress={() => router.push('/pet-form')} /></Empty></Screen>;

@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Photo, Row, T } from '../components/ui';
-import { color } from '../theme';
+import { color, themed, useTheme } from '../theme';
 
 const PAGES: { photo: string; title: string; text: string }[] = [
   { photo: 'hero', title: 'Алга болсон амьтнаа ол', text: 'Зар оруулбал ойролцоох хүмүүст харагдаж, тантай шууд бичилцэнэ.' },
@@ -12,6 +12,7 @@ const PAGES: { photo: string; title: string; text: string }[] = [
 ];
 
 export default function Onboarding() {
+  useTheme();
   const router = useRouter();
   const [i, setI] = useState(0);
   const page = PAGES[i]!;
@@ -35,6 +36,6 @@ export default function Onboarding() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   stage: { flex: 1, minHeight: 200, maxHeight: 460 },
-});
+}));

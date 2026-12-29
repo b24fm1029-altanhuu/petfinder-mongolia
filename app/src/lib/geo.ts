@@ -54,13 +54,14 @@ const publish = (next: Center) => {
   listeners.forEach((l) => l());
 };
 
-export async function locate() {
-  publish({ ...center, ready: false, notice: '' });
-  const fallback = (notice: string) => publish({ coords: UB_CENTER, ready: true, notice });
+/** Байршлыг дахин тогтооно. Газрын зураг арилахгүйн тулд өмнө нь мэдэж байсан бол ready хэвээр үлдэнэ. */
+export async function locate(): Promise<Center> {
+  const fallback = (notice: string) => { publish({ coords: UB_CENTER, ready: true, notice }); return center; };
   if (!getState().settings.location) return fallback('Тохиргоонд байршил унтраалттай тул Сүхбаатарын талбайгаас хайж байна.');
   const me = await getMyCoords();
   if (!me) return fallback('Байршил олдсонгүй тул Сүхбаатарын талбайгаас хайж байна.');
   publish({ coords: me, ready: true, notice: '' });
+  return center;
 }
 
 /** ask: байршлын зөвшөөрлийг энэ дэлгэц дээр асуух эсэх. */

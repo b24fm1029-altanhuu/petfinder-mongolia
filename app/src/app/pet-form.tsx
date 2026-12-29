@@ -7,10 +7,12 @@ import { Button, Card, Chips, Field, Input, Segments, toast } from '../component
 import { daysFromNow } from '../lib/format';
 import { setState, useStore } from '../lib/store';
 import type { Pet, Species } from '../lib/types';
+import { useTheme } from '../theme';
 
 const ALLERGIES = ['Байхгүй', 'Тахиа', 'Сүү', 'Улаан буудай'];
 
 export default function PetForm() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const goBack = useBack();

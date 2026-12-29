@@ -124,6 +124,19 @@ test('хаагдсан зар жагсаалтаас алга болж, шинэ
   denied(await stranger.db.rpc('start_chat', { report: r.id }));
 });
 
+test('«Гэртээ харьсан» жагсаалтад зөвхөн эзэн нь зөвшөөрсөн амьтан, байршилгүй гарна', async () => {
+  const [quiet, happy] = [await post(owner), await post(owner)];
+  denied(await friend.db.rpc('close_report', { report: happy.id, share: true }));
+  ok(await owner.db.rpc('close_report', { report: quiet.id }));
+  ok(await owner.db.rpc('close_report', { report: happy.id, share: true }));
+  const rows = ok(await stranger.db.rpc('reunited_pets'));
+  assert.ok(rows.some((r) => r.id === happy.id));
+  assert.ok(!rows.some((r) => r.id === quiet.id));
+  for (const key of ['owner', 'latitude', 'longitude', 'place', 'description']) assert.ok(!(key in rows[0]));
+  denied(await createClient(URL, KEY, { auth: { persistSession: false } }).rpc('reunited_pets'));
+  denied(await owner.db.from('reports').insert({ ...report(owner), shared: true }));
+});
+
 test('зураг: зөвхөн өөрийн хавтас, зөвхөн JPEG', async () => {
   const box = (p) => p.db.storage.from('pet-photos');
   const path = `${owner.id}/${randomUUID()}.jpg`;

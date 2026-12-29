@@ -4,8 +4,10 @@ import { Auth, EmailField, PasswordField } from '../components/Auth';
 import { Button, Field, Input, Note, Select } from '../components/ui';
 import { DISTRICTS } from '../lib/geo';
 import { register } from '../lib/session';
+import { useTheme } from '../theme';
 
 export default function Register() {
+  useTheme();
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

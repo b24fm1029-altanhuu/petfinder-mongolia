@@ -6,7 +6,7 @@ import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Logo } from '../components/Logo';
 import { Icon, T, ToastHost } from '../components/ui';
@@ -15,7 +15,7 @@ import { configured } from '../lib/config';
 import { syncReminders } from '../lib/reminders';
 import { restoreSession } from '../lib/session';
 import { useStore } from '../lib/store';
-import { color } from '../theme';
+import { color, setTheme, themed, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -25,6 +25,8 @@ export default function Layout() {
   const { user, settings, pets } = useStore();
   const router = useRouter();
   const segments = useSegments();
+  const mode = useTheme();
+  useLayoutEffect(() => setTheme(settings.theme), [settings.theme]);
   const ready = restored && (fonts || !!fontError);
   const signedIn = !!user;
 
@@ -54,9 +56,10 @@ export default function Layout() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: color.page }}>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page }, animation: settings.reduceMotion ? 'none' : 'default' }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="reunited/[id]" options={{ animation: settings.reduceMotion ? 'none' : 'fade_from_bottom', gestureEnabled: false }} />
       </Stack>
       {misplaced ? <View style={s.center}><Icon name="paw-print" size={48} tint={color.inverse} /></View> : null}
       <ToastHost />
@@ -64,6 +67,6 @@ export default function Layout() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   center: { ...StyleSheet.absoluteFill, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 },
-});
+}));

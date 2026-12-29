@@ -6,10 +6,12 @@ import { Button, Card, Chips, Empty, Field, Input, Note, Photo, Row, T, toast } 
 import { triage } from '../lib/triage';
 import { pickPhoto } from '../lib/photo';
 import { setState, toggle, usePet } from '../lib/store';
+import { useTheme } from '../theme';
 
 const SYMPTOMS = ['Хоол идэхгүй', 'Бөөлжих', 'Суулгах', 'Нулимс гарах', 'Үс унах', 'Сульдах', 'Халуурах', 'Ханиах', 'Амьсгаадах', 'Загатнах', 'Арьс улайх', 'Алхаж чадахгүй'];
 
 export default function Symptom() {
+  useTheme();
   const router = useRouter();
   const pet = usePet();
   const input = useRef<ComponentRef<typeof TextInput>>(null);

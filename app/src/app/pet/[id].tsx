@@ -1,19 +1,22 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
+import { PetMap } from '../../components/PetMap';
 import { ReportBadge } from '../../components/pieces';
 import { Screen, useBack } from '../../components/Screen';
-import { Button, Card, Chips, Empty, Failed, Field, Icon, Input, ItemRow, Loading, Note, Photo, Row, Sheet, T, TextLink, toast } from '../../components/ui';
+import { Bone, Button, Card, Chips, Empty, Failed, Field, Input, ItemRow, Note, Photo, Row, RowBones, Sheet, T, TextLink, toast, Toggle } from '../../components/ui';
 import { startChat } from '../../lib/chats';
 import { formatDate, formatTime, hoursAgo, timeAgo, titleOf } from '../../lib/format';
 import { openMaps } from '../../lib/geo';
 import { addSighting, closeReport, deleteReport, getReport, listSightings } from '../../lib/reports';
 import { setState } from '../../lib/store';
 import type { Report, Sighting } from '../../lib/types';
+import { useTheme } from '../../theme';
 
 const WHEN = [['0', 'Дөнгөж сая'], ['1', '1 цагийн өмнө'], ['4', 'Хэдэн цагийн өмнө'], ['24', 'Өчигдөр']] as const;
 
 export default function Detail() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useBack();
@@ -24,6 +27,7 @@ export default function Detail() {
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [when, setWhen] = useState<(typeof WHEN)[number][0]>('0');
+  const [share, setShare] = useState(true);
   const [bad, setBad] = useState(false);
   const [busy, setBusy] = useState('');
 
@@ -45,7 +49,7 @@ export default function Detail() {
   if (!report) {
     return (
       <Screen tab="find" title="Зар">
-        {error ? <Failed text={error} onRetry={load} /> : report === undefined ? <Loading /> : <Empty icon="circle-alert" title="Зар олдсонгүй" text="Хаагдсан эсвэл устсан байна." />}
+        {error ? <Failed text={error} onRetry={load} /> : report === undefined ? <><Bone style={{ width: '100%', aspectRatio: 350 / 290, borderRadius: 20 }} /><RowBones count={2} size={56} /></> : <Empty icon="circle-alert" title="Зар олдсонгүй" text="Хаагдсан эсвэл устсан байна." />}
       </Screen>
     );
   }
@@ -74,7 +78,7 @@ export default function Detail() {
     setBusy('');
   }
   const chat = (sighting?: string) => act(sighting ?? 'chat', async () => router.push(`/chat/${await startChat(id, sighting)}`));
-  const share = () => router.push(`/poster/${id}`);
+  const spread = () => router.push(`/poster/${id}`);
   function saveSighting() {
     if (!place.trim()) return setBad(true);
     act('seen', async () => {
@@ -87,10 +91,9 @@ export default function Detail() {
     });
   }
   const close = () => act('done', async () => {
-    await closeReport(id);
+    await closeReport(id, share);
     setSheet('');
-    toast('Сайхан мэдээ байна! Зарыг хаалаа.');
-    await load();
+    router.replace(`/reunited/${id}`);
   });
   const remove = () => act('delete', async () => {
     await deleteReport(report);
@@ -107,7 +110,7 @@ export default function Detail() {
 
       {closed ? null : mine ? (
         <View style={{ gap: 12 }}>
-          <Button label="Зарыг түгээх" icon="share-2" onPress={share} />
+          <Button label="Зарыг түгээх" icon="share-2" onPress={spread} />
           <Row>
             {lost ? <Button label="Мэдээ нэмэх" kind="soft" onPress={() => setSheet('seen')} style={{ flex: 1 }} /> : null}
             <Button label={lost ? 'Олдлоо' : 'Эзэн нь олдлоо'} icon="check" kind="orange" onPress={() => setSheet('done')} style={{ flex: 1 }} />
@@ -117,7 +120,7 @@ export default function Detail() {
         <View style={{ gap: 12 }}>
           {lost ? <Button label="Би энэ амьтныг харсан" icon="eye" onPress={() => setSheet('seen')} /> : null}
           <Button label={lost ? 'Эзэнд нь бичих' : 'Олсон хүнд бичих'} icon="message-circle" kind={lost ? 'soft' : 'primary'} busy={busy === 'chat'} onPress={() => chat()} />
-          <Button label="Зарыг түгээх" icon="share-2" kind="plain" onPress={share} />
+          <Button label="Зарыг түгээх" icon="share-2" kind="plain" onPress={spread} />
         </View>
       )}
 
@@ -135,9 +138,10 @@ export default function Detail() {
 
       <Card title="Мэдээлэл" right={<ReportBadge center report={report} />}>
         {facts.map(([k, v]) => <View key={k} style={{ gap: 2 }}><T v="caption">{k}</T><T>{v}</T></View>)}
-        {report.approx ? null : (
-          <Row style={{ gap: 6 }}><Icon name="map-pin" size={18} /><TextLink label="Газрын зураг дээр харах" onPress={() => openMaps(report)} /></Row>
-        )}
+      </Card>
+      <Card title="Газрын зураг" right={report.approx ? null : <TextLink label="Замаа олох" arrow onPress={() => openMaps(report)} />}>
+        <PetMap still center={report} spanKm={report.approx ? 9 : 1.6} circleKm={report.approx ? 2.5 : 0.15} style={{ height: 180, borderRadius: 12 }} />
+        {report.approx ? <T v="caption">Яг газрыг нь заагаагүй. Зөвхөн дүүргээр харуулав.</T> : null}
       </Card>
       {closed ? null : <Button label="Төстэй зар харах" icon="search" kind="plain" onPress={() => router.push(`/match/${id}`)} />}
       {mine ? <Button label="Зарыг устгах" icon="trash-2" kind="plain" onPress={() => setSheet('delete')} /> : null}
@@ -151,6 +155,7 @@ export default function Detail() {
       </Sheet>
       <Sheet open={sheet === 'done'} onClose={() => setSheet('')} title={lost ? 'Амьтан тань олдсон уу?' : 'Эзэн нь олдсон уу?'}>
         <T v="small">Зар хаагдаж, жагсаалтаас алга болно.</T>
+        <Row><T style={{ flex: 1 }}>Нэр, зургийг нь «Гэртээ харьсан» дотор харуулах</T><Toggle label="Гэртээ харьсан дотор харуулах" on={share} onChange={setShare} /></Row>
         <Button label="Тийм, зарыг хаах" icon="check" busy={busy === 'done'} onPress={close} />
         <Button label="Үгүй" kind="plain" onPress={() => setSheet('')} />
       </Sheet>

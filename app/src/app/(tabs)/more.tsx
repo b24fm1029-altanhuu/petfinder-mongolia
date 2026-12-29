@@ -1,17 +1,21 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { IconName } from '../../components/icons';
 import { Screen } from '../../components/Screen';
 import { Icon, IconBox, T } from '../../components/ui';
 import { findVets } from '../../lib/geo';
-import { color } from '../../theme';
+import { color, themed, useTheme } from '../../theme';
 
 type Item = [icon: IconName, title: string, text: string, to: string | (() => void)];
 const GROUPS: [string, Item[]][] = [
   ['Миний', [
     ['flag', 'Миний зарууд', 'Оруулсан бүх зар', '/mine'],
     ['user', 'Миний мэдээлэл', 'Нэр, утас, дүүрэг', '/profile'],
-    ['settings', 'Тохиргоо', 'Сануулга, байршил, бүртгэл', '/settings'],
+    ['settings', 'Тохиргоо', 'Өнгө, сануулга, байршил', '/settings'],
+  ]],
+  ['Амьтад', [
+    ['map', 'Газрын зураг', 'Алга болсон, олдсон амьтад', '/map'],
+    ['heart', 'Гэртээ харьсан', 'Эзэнтэйгээ уулзсан амьтад', '/home-again'],
   ]],
   ['Тусламж', [
     ['heart-pulse', 'Бие нь муу байна', 'Шинж тэмдгээр зөвлөгөө авах', '/symptom'],
@@ -20,6 +24,7 @@ const GROUPS: [string, Item[]][] = [
 ];
 
 export default function More() {
+  useTheme();
   const router = useRouter();
   return (
     <Screen tab="more" root title="Бусад">
@@ -42,7 +47,7 @@ export default function More() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   list: { borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, overflow: 'hidden' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 14, paddingVertical: 13, borderColor: color.line },
-});
+}));

@@ -1,13 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import type { ScrollView } from 'react-native';
+import { View, type ScrollView } from 'react-native';
+import { PetMap } from '../components/PetMap';
 import { DateField, PhotoField } from '../components/pieces';
+import { PlacePicker } from '../components/PlacePicker';
 import { Screen } from '../components/Screen';
-import { Button, Card, Chips, Field, Input, Note, Row, Segments, Select, T, Toggle, toast } from '../components/ui';
+import { Button, Card, Chips, Field, Input, Note, Row, Segments, Select, T, TextLink, Toggle, toast } from '../components/ui';
 import { DISTRICTS, getMyCoords } from '../lib/geo';
 import { createReport } from '../lib/reports';
 import { addEvent, useStore } from '../lib/store';
 import type { Coords, Pet, Species } from '../lib/types';
+import { useTheme } from '../theme';
 
 const SPECIES = [['dog', 'Нохой'], ['cat', 'Муур']] as const;
 
@@ -15,6 +18,7 @@ const sizeOf = (pet?: Pet) => (!pet ? '' : pet.weight >= 25 ? 'Том' : pet.wei
 
 /** Алга болсон (26) болон олдсон (09) амьтан мэдээлэх маягт. */
 export default function ReportForm() {
+  useTheme();
   const params = useLocalSearchParams<{ kind?: string; pet?: string }>();
   const lost = params.kind !== 'found';
   const router = useRouter();
@@ -35,6 +39,8 @@ export default function ReportForm() {
   const [place, setPlace] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString());
   const [gps, setGps] = useState(false);
+  const [spot, setSpot] = useState<Coords | null>(null);
+  const [picking, setPicking] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [district, setDistrict] = useState(DISTRICTS.find((d) => d.name === user?.district)?.name ?? DISTRICTS[0]!.name);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,7 +57,7 @@ export default function ReportForm() {
     return () => { live = false; };
   }, [gps]);
 
-  const at = gps ? coords : DISTRICTS.find((d) => d.name === district)!.coords;
+  const at = gps ? coords : spot ?? DISTRICTS.find((d) => d.name === district)!.coords;
   const clear = (key: string) => setErrors((e) => ({ ...e, [key]: '' }));
 
   /** Бүртгэлтэй амьтны мэдээллийг маягтад бөглөнө. */
@@ -84,7 +90,7 @@ export default function ReportForm() {
     try {
       const report = await createReport({
         kind: lost ? 'lost' : 'found', species, name: lost ? name.trim() : '', breed: breed.trim(), color: tint.trim(), size: lost ? size : '',
-        condition: lost ? '' : condition, description: mark.trim(), place: place.trim(), lastSeenAt: date, approx: !gps, ...at,
+        condition: lost ? '' : condition, description: mark.trim(), place: place.trim(), lastSeenAt: date, approx: !gps && !spot, ...at,
       }, photo);
       addEvent({ icon: 'flag', title: lost ? `${name.trim()}: зар оруулсан` : 'Олдсон амьтны зар оруулсан', text: place.trim(), to: `/pet/${report.id}` });
       router.replace(`/poster/${report.id}?fresh=1`);
@@ -111,7 +117,18 @@ export default function ReportForm() {
       </Field>
       <Row><T style={{ flex: 1 }}>Би яг одоо тэнд байна</T><Toggle label="GPS байршил" on={gps} onChange={setGps} /></Row>
       {gps ? (coords ? <T v="caption">Байршлыг орууллаа. Зар дээр 100 м орчим зөрүүтэй харагдана.</T> : <T v="caption">Байршлыг тогтоож байна…</T>)
-        : <Field label="Дүүрэг"><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={setDistrict} /></Field>}
+        : spot ? (
+          <View style={{ gap: 8 }}>
+            <PetMap key={`${spot.latitude},${spot.longitude}`} still center={spot} spanKm={1.6} circleKm={0.15} style={{ height: 150, borderRadius: 12 }} />
+            <Row><T v="caption" style={{ flex: 1 }}>Зар дээр 100 м орчим зөрүүтэй харагдана.</T><TextLink label="Солих" onPress={() => setPicking(true)} /><TextLink label="Хасах" onPress={() => setSpot(null)} /></Row>
+          </View>
+        ) : (
+          <>
+            <Button label="Газрын зураг дээр заах" icon="map" kind="soft" onPress={() => setPicking(true)} />
+            <Field label="Эсвэл дүүргээ сонгоно уу"><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={setDistrict} /></Field>
+          </>
+        )}
+      {picking ? <PlacePicker open near={!!spot} start={spot ?? DISTRICTS.find((d) => d.name === district)!.coords} onPick={setSpot} onClose={() => setPicking(false)} /> : null}
       <Field label="Хэзээ?"><DateField title="Хэзээ?" value={date} onChange={setDate} time past /></Field>
 
       <Button label={more ? 'Нэмэлт мэдээллийг хураах' : 'Нэмэлт мэдээлэл бичих'} icon={more ? 'minus' : 'plus'} kind="soft" onPress={() => setMore(!more)} />

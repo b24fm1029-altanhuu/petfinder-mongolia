@@ -12,24 +12,29 @@ export const photoUrl = (path: string) => box().getPublicUrl(path).data.publicUr
 type Row = {
   id: string; owner: string; kind: Kind; species: Species; name: string; breed: string; color: string; size: string; condition: string;
   description: string; place: string; photo_path: string; latitude: number; longitude: number; approx: boolean;
-  last_seen_at: string; status: 'open' | 'closed';
+  last_seen_at: string; status: 'open' | 'closed'; closed_at: string | null;
 };
 
-const fromRow = ({ owner, photo_path, last_seen_at, status, ...r }: Row): Report => ({
-  ...r, photo: photoUrl(photo_path), lastSeenAt: last_seen_at, closed: status === 'closed', mine: owner === myId(),
+const fromRow = ({ owner, photo_path, last_seen_at, status, closed_at, ...r }: Row): Report => ({
+  ...r, photo: photoUrl(photo_path), lastSeenAt: last_seen_at, closed: status === 'closed', closedAt: closed_at, mine: owner === myId(),
 });
+
+/** Дөрвөлжин талбай доторх нээлттэй зарууд, шинэ нь эхэндээ. */
+export async function listArea(b: { south: number; west: number; north: number; east: number }): Promise<Report[]> {
+  const rows: Row[] = await run(
+    supabase.from('reports').select('*').eq('status', 'open')
+      .gte('latitude', b.south).lte('latitude', b.north).gte('longitude', b.west).lte('longitude', b.east)
+      .order('created_at', { ascending: false }).limit(300),
+  );
+  return rows.map(fromRow);
+}
 
 /** Дөрвөлжин талбайгаар серверээс авч, яг зайгаар нь утсан дээр шүүнэ. */
 export async function listNearby({ latitude, longitude, radiusKm }: Coords & { radiusKm: number }): Promise<Report[]> {
   const dLat = radiusKm / 110.5;
   const dLng = radiusKm / (111.3 * Math.max(0.1, Math.cos((latitude * Math.PI) / 180)));
-  const rows: Row[] = await run(
-    supabase.from('reports').select('*').eq('status', 'open')
-      .gte('latitude', latitude - dLat).lte('latitude', latitude + dLat)
-      .gte('longitude', longitude - dLng).lte('longitude', longitude + dLng)
-      .order('created_at', { ascending: false }).limit(300),
-  );
-  return rows.map(fromRow).map((r) => ({ ...r, distanceKm: distanceKm({ latitude, longitude }, r) }))
+  const rows = await listArea({ south: latitude - dLat, north: latitude + dLat, west: longitude - dLng, east: longitude + dLng });
+  return rows.map((r) => ({ ...r, distanceKm: distanceKm({ latitude, longitude }, r) }))
     .filter((r) => r.distanceKm <= radiusKm);
 }
 
@@ -64,9 +69,16 @@ export async function createReport(input: ReportInfo, photo: string): Promise<Re
   }
 }
 
-/** Амьтан эзэндээ очсон: зар жагсаалтаас алга болно. */
-export async function closeReport(id: string) {
-  await run(supabase.rpc('close_report', { report: id }));
+/** Амьтан эзэндээ очсон: зар жагсаалтаас алга болно. share: «Гэртээ харьсан» дотор нэр, зургийг нь харуулна. */
+export async function closeReport(id: string, share: boolean) {
+  await run(supabase.rpc('close_report', { report: id, share }));
+}
+
+export type Reunited = { id: string; kind: Kind; species: Species; name: string; breed: string; photo: string; since: string; closedAt: string };
+type ReunitedRow = { id: string; kind: Kind; species: Species; name: string; breed: string; photo_path: string; missing_since: string; closed_at: string };
+export async function listReunited(): Promise<Reunited[]> {
+  const rows: ReunitedRow[] = await run(supabase.rpc('reunited_pets'));
+  return rows.map(({ photo_path, missing_since, closed_at, ...r }) => ({ ...r, photo: photoUrl(photo_path), since: missing_since, closedAt: closed_at }));
 }
 
 export async function deleteReport(report: Report) {

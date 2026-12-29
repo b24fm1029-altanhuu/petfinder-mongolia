@@ -25,6 +25,7 @@ export type Report = ReportInfo & {
   photo: string;
   /** Амьтан эзэндээ очсон, зар хаагдсан. */
   closed: boolean;
+  closedAt: string | null;
   distanceKm?: number;
   /** Миний оруулсан зар. */
   mine: boolean;

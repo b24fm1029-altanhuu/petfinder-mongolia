@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen } from '../components/Screen';
 import { Button, Chips, Field, Icon, Input, ItemRow, Row, SectionTitle, Sheet, StatTile, T, TextLink, toast } from '../components/ui';
 import { ageOf, speciesName } from '../lib/format';
@@ -8,9 +8,10 @@ import { DISTRICTS } from '../lib/geo';
 import { listMine } from '../lib/reports';
 import { saveProfile } from '../lib/session';
 import { setState, useStore } from '../lib/store';
-import { color } from '../theme';
+import { color, themed, useTheme } from '../theme';
 
 export default function Profile() {
+  useTheme();
   const router = useRouter();
   const { user, pets } = useStore();
   const [reports, setReports] = useState(0);
@@ -64,7 +65,7 @@ export default function Profile() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   card: { alignItems: 'center', gap: 10, padding: 24, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   avatar: { width: 88, height: 88, borderRadius: 44, backgroundColor: color.mint, alignItems: 'center', justifyContent: 'center' },
-});
+}));

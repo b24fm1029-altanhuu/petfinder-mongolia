@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Platform, Share, StyleSheet, View } from 'react-native';
+import { Platform, Share, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Field, Input, Loading, Photo, Row, T, Toggle, toast } from '../../components/ui';
@@ -9,10 +9,11 @@ import { formatDate, formatTime, speciesName, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
 import { setState, useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
-import { color } from '../../theme';
+import { paper, themed, useTheme } from '../../theme';
 
 /** Зураг хэлбэртэй зар. Facebook, Messenger зэргээр түгээнэ. Сервер шаардахгүй. */
 export default function Poster() {
+  useTheme();
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
   const router = useRouter();
   const poster = useRef<ComponentRef<typeof View>>(null);
@@ -58,18 +59,18 @@ export default function Poster() {
   return (
     <Screen title={fresh ? 'Зар нийтлэгдлээ' : 'Зар түгээх'} sub={fresh ? 'Одоо бусад хүмүүст харагдаж байна. Группдээ бас илгээгээрэй.' : 'Найзууд, хорооллын группдээ илгээгээрэй'}>
       <View ref={poster} collapsable={false} style={s.poster}>
-        <View style={[s.band, { backgroundColor: lost ? color.red : color.brand }]}>
-          <T v="display" c={color.inverse} maxFontSizeMultiplier={1} style={{ textAlign: 'center' }}>{lost ? 'АЛГА БОЛСОН' : 'ЭЗНИЙГ НЬ ХАЙЖ БАЙНА'}</T>
+        <View style={[s.band, { backgroundColor: lost ? paper.red : paper.brand }]}>
+          <T v="display" c={paper.inverse} maxFontSizeMultiplier={1} style={{ textAlign: 'center' }}>{lost ? 'АЛГА БОЛСОН' : 'ЭЗНИЙГ НЬ ХАЙЖ БАЙНА'}</T>
         </View>
         <Photo src={report.photo} style={{ width: '100%', aspectRatio: 1.15 }} />
         <View style={{ padding: 18, gap: 10 }}>
-          <T v="display" maxFontSizeMultiplier={1}>{titleOf(report)}</T>
+          <T v="display" c={paper.text} maxFontSizeMultiplier={1}>{titleOf(report)}</T>
           {facts.map(([k, v]) => (
-            <View key={k}><T v="caption" maxFontSizeMultiplier={1}>{k}</T><T v="bold" maxFontSizeMultiplier={1}>{v}</T></View>
+            <View key={k}><T v="caption" c={paper.muted} maxFontSizeMultiplier={1}>{k}</T><T v="bold" c={paper.text} maxFontSizeMultiplier={1}>{v}</T></View>
           ))}
         </View>
         {contact ? (
-          <View style={s.phone}><T v="bold" maxFontSizeMultiplier={1}>{lost ? 'Харсан бол залгаарай' : 'Таных бол залгаарай'}</T><T v="display" maxFontSizeMultiplier={1}>{contact}</T></View>
+          <View style={s.phone}><T v="bold" c={paper.text} maxFontSizeMultiplier={1}>{lost ? 'Харсан бол залгаарай' : 'Таных бол залгаарай'}</T><T v="display" c={paper.text} maxFontSizeMultiplier={1}>{contact}</T></View>
         ) : null}
       </View>
       <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={shareImage} />
@@ -84,8 +85,8 @@ export default function Poster() {
   );
 }
 
-const s = StyleSheet.create({
-  poster: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
+const s = themed(() => ({
+  poster: { backgroundColor: paper.card, borderWidth: 1, borderColor: paper.line, overflow: 'hidden' },
   band: { paddingVertical: 14, paddingHorizontal: 12 },
-  phone: { alignItems: 'center', gap: 2, padding: 14, backgroundColor: color.orange },
-});
+  phone: { alignItems: 'center', gap: 2, padding: 14, backgroundColor: paper.orange },
+}));

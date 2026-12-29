@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import type { IconName } from '../../components/icons';
 import { DateField } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
@@ -9,12 +9,13 @@ import { ageOf, daysFromNow, daysLeft, formatDate, speciesName } from '../../lib
 import { askReminders, remindersOn } from '../../lib/reminders';
 import { getState, setState, usePet, useStore } from '../../lib/store';
 import type { Pet } from '../../lib/types';
-import { color } from '../../theme';
+import { color, themed, useTheme } from '../../theme';
 
 const KINDS = [['vaccine', 'Вакцин'], ['pill', 'Туулгалт']] as const;
 const savePet = (pet: Pet) => setState((s) => ({ pets: s.pets.map((p) => (p.id === pet.id ? pet : p)) }));
 
 export default function Pets() {
+  useTheme();
   const router = useRouter();
   const pet = usePet();
   const { pets } = useStore();
@@ -76,7 +77,7 @@ export default function Pets() {
               const last = i === pet.weights.length - 1;
               return (
                 <View key={i} style={{ flex: 1, maxWidth: 80, gap: 6 }}>
-                  <T v="captionBold" c={last ? color.brand : color.muted}>{w.kg}</T>
+                  <T v="captionBold" c={last ? color.accent : color.muted}>{w.kg}</T>
                   <View style={{ height: Math.max(16, ((w.kg - base) / (max - base)) * 72), borderRadius: 6, backgroundColor: last ? color.brand : color.greenSoft }} />
                   <T v="caption">{w.month}-р сар</T>
                 </View>
@@ -114,7 +115,7 @@ export default function Pets() {
 function Big({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [s.tile, pressed && { backgroundColor: color.mint }]}>
-      <Icon name={icon} size={26} tint={color.brand} /><T v="bold" style={{ textAlign: 'center' }}>{label}</T>
+      <Icon name={icon} size={26} tint={color.accent} /><T v="bold" style={{ textAlign: 'center' }}>{label}</T>
     </Pressable>
   );
 }
@@ -143,6 +144,6 @@ function RecordSheet({ open, visit, pet, onClose }: { open: boolean; visit: bool
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   tile: { flex: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
-});
+}));

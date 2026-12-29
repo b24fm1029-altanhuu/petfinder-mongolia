@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { ageOf, dayKey, formatDate, formatKm, formatTime, subtitleOf, timeAgo, titleOf } from '../lib/format';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ageOf, dayKey, formatDate, formatKm, formatTime, speciesName, subtitleOf, timeAgo, titleOf } from '../lib/format';
 import { pickPhoto } from '../lib/photo';
 import { setState, usePet, useStore } from '../lib/store';
+import type { Reunited } from '../lib/reports';
 import type { Report } from '../lib/types';
-import { color } from '../theme';
-import { Badge, Button, Chips, FieldButton, Icon, IconButton, Photo, Row, Sheet, T, toast } from './ui';
+import { color, themed } from '../theme';
+import { Badge, Button, Chips, FieldButton, Icon, IconButton, Photo, Row, Sheet, T, Tap, toast } from './ui';
 
 export function ReportBadge({ report, center }: { report: Report; center?: boolean }) {
   if (report.closed) return <Badge center={center} label="Эзэндээ очсон" />;
@@ -15,7 +16,7 @@ export function ReportBadge({ report, center }: { report: Report; center?: boole
 
 export function ReportRow({ report, onPress, line, badge }: { report: Report; onPress: () => void; line?: string; badge?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { borderColor: color.brand }]}>
+    <Tap accessibilityRole="button" onPress={onPress} style={s.row} pressedStyle={{ borderColor: color.accent }}>
       <Photo src={report.photo} style={{ width: 96, height: 96, borderRadius: 14 }} />
       <View style={{ flex: 1, gap: 3 }}>
         {badge ? <ReportBadge report={report} /> : null}
@@ -24,10 +25,23 @@ export function ReportRow({ report, onPress, line, badge }: { report: Report; on
         <Row style={{ gap: 5 }}><Icon name="map-pin" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{[report.place, report.distanceKm == null ? '' : formatKm(report.distanceKm)].filter(Boolean).join(' · ')}</T></Row>
         <Row style={{ gap: 5 }}><Icon name="clock" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{report.closed ? 'Эзэндээ очсон' : timeAgo(report.lastSeenAt).replace(/^./, (c) => c.toUpperCase())}</T></Row>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
-export const distanceLine = (r: Report) => (r.distanceKm == null ? undefined : `Танаас ${formatKm(r.distanceKm)}`);
+
+/** Эзэндээ очсон амьтны зурагтай карт. */
+export function HomePet({ pet }: { pet: Reunited }) {
+  return (
+    <View style={s.home}>
+      <Photo src={pet.photo} style={{ width: '100%', aspectRatio: 1 }} label={pet.name || speciesName[pet.species]} />
+      <View style={s.homeHeart}><Icon name="heart" size={16} tint={color.onOrange} /></View>
+      <View style={{ padding: 12 }}>
+        <T v="bold" numberOfLines={1}>{pet.name || pet.breed || speciesName[pet.species]}</T>
+        <T v="caption" numberOfLines={1}>{timeAgo(pet.closedAt).replace(/^./, (c) => c.toUpperCase())}</T>
+      </View>
+    </View>
+  );
+}
 
 /** Идэвхтэй амьтнаа солих мөр. */
 export function PetSelect({ text }: { text?: string }) {
@@ -49,7 +63,7 @@ export function PetSelect({ text }: { text?: string }) {
       <Sheet open={open} onClose={() => setOpen(false)} title="Амьтнаа сонгох">
         {pets.map((p) => (
           <Pressable key={p.id} accessibilityRole="button" onPress={() => { setState({ petId: p.id }); setOpen(false); }}
-            style={[s.row, { gap: 12 }, p.id === pet.id && { borderColor: color.brand }]}>
+            style={[s.row, { gap: 12 }, p.id === pet.id && { borderColor: color.accent }]}>
             <Photo src={p.photo} style={{ width: 48, height: 48, borderRadius: 12 }} />
             <View style={{ flex: 1 }}><T v="bold">{p.name}</T><T v="caption">{p.breed}</T></View>
             {p.id === pet.id ? <Icon name="check" /> : null}
@@ -85,15 +99,15 @@ export function PhotoField({ photo, onChange, title, text, error, height = 170 }
         {photo ? <Photo src={photo} style={{ width: '100%', height: '100%' }} label="Сонгосон зураг" /> : (
           <>
             <View style={s.photoIcon}><Icon name="camera" size={24} /></View>
-            <T v="smallBold" c={color.brand}>{title}</T>
+            <T v="smallBold" c={color.accent}>{title}</T>
             <T v="caption" style={{ textAlign: 'center' }}>{text}</T>
           </>
         )}
-        {photo ? <View style={s.photoEdit}><Icon name="camera" size={18} /><T v="smallBold" c={color.brand}>Солих</T></View> : null}
+        {photo ? <View style={s.photoEdit}><Icon name="camera" size={18} /><T v="smallBold" c={color.accent}>Солих</T></View> : null}
       </Pressable>
       {error ? <T v="small" c={color.red}>{error}</T> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Зураг оруулах">
-        {busy ? <ActivityIndicator color={color.brand} style={{ margin: 24 }} /> : (
+        {busy ? <ActivityIndicator color={color.accent} style={{ margin: 24 }} /> : (
           <>
             <Button label="Зураг авах" icon="camera" onPress={() => choose('camera')} />
             <Button label="Зургийн сангаас сонгох" icon="image" kind="soft" onPress={() => choose('library')} />
@@ -156,10 +170,12 @@ export function DateField({ value, onChange, title, time, past }: { value: strin
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   row: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   photoBox: { borderWidth: 1, borderColor: color.green, borderRadius: 12, backgroundColor: color.mint, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  home: { borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, overflow: 'hidden' },
+  homeHeart: { position: 'absolute', right: 8, top: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: color.orange, alignItems: 'center', justifyContent: 'center' },
   photoIcon: { width: 48, height: 48, borderRadius: 10, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   photoEdit: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 12, height: 36, borderRadius: 8, backgroundColor: color.card },
   day: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
-});
+}));

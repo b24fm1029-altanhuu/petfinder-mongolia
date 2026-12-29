@@ -1,22 +1,33 @@
 import { Children, useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
-  type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View,
+  type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { SvgXml } from 'react-native-svg';
 import { photoSource } from '../data/photos';
-import { color, font, shadow } from '../theme';
+import { getState } from '../lib/store';
+import { color, font, shadow, themed } from '../theme';
 import { ICONS, type IconName } from './icons';
+
+const native = Platform.OS !== 'web';
+const calm = () => getState().settings.reduceMotion;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+/** Гарт мэдрэгдэх чичиргээ. Хөтөч, дэмждэггүй утсан дээр юу ч хийхгүй. */
+export const buzz = (kind: 'tap' | 'success' = 'tap') => {
+  if (!native) return;
+  (kind === 'tap' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light) : Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)).catch(() => {});
+};
 
 /* ---------- Дүрс, бичвэр, зураг ---------- */
 
-export function Icon({ name, size = 20, tint = color.brand, stroke = 2 }: { name: IconName; size?: number; tint?: string; stroke?: number }) {
+export function Icon({ name, size = 20, tint = color.accent, stroke = 2 }: { name: IconName; size?: number; tint?: string; stroke?: number }) {
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${tint}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name].replace('currentColor', tint)}</svg>`;
   return <SvgXml xml={xml} width={size} height={size} />;
 }
 
-const variants = StyleSheet.create({
+const variants = themed(() => ({
   display: { fontFamily: font.heading, fontSize: 32, lineHeight: 40, color: color.text },
   h1: { fontFamily: font.heading, fontSize: 26, lineHeight: 34, color: color.text },
   h2: { fontFamily: font.heading, fontSize: 21, lineHeight: 29, color: color.text },
@@ -26,11 +37,57 @@ const variants = StyleSheet.create({
   smallBold: { fontFamily: font.semi, fontSize: 16, lineHeight: 23, color: color.text },
   caption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: color.muted },
   captionBold: { fontFamily: font.semi, fontSize: 14, lineHeight: 20, color: color.text },
-});
+}));
 
 export function T({ v = 'body', c, style, ...rest }: TextProps & { v?: keyof typeof variants; c?: string; style?: StyleProp<TextStyle> }) {
   return <Text maxFontSizeMultiplier={1.25} {...rest} style={[variants[v], c ? { color: c } : null, style]} />;
 }
+
+/** Дарахад бага зэрэг жижгэрч хариу өгдөг товчлуур. */
+export function Tap({ style, onPress, pressedStyle, ...rest }: Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const [scale] = useState(() => new Animated.Value(1));
+  const [down, setDown] = useState(false);
+  const to = (value: number) => {
+    setDown(value < 1);
+    if (!calm()) Animated.spring(scale, { toValue: value, speed: 40, bounciness: value < 1 ? 0 : 8, useNativeDriver: native }).start();
+  };
+  return (
+    <AnimatedPressable {...rest} onPress={onPress} onPressIn={() => to(0.97)} onPressOut={() => to(1)} style={[style, down && pressedStyle, { transform: [{ scale }] }]} />
+  );
+}
+
+/** Гарч ирэхдээ доороос зөөлөн тодорно. index: жагсаалтын дараалал. */
+export function Appear({ index = 0, children }: { index?: number; children: ReactNode }) {
+  const [at] = useState(() => new Animated.Value(calm() ? 1 : 0));
+  useEffect(() => {
+    if (!calm()) Animated.timing(at, { toValue: 1, duration: 280, delay: Math.min(index, 6) * 45, easing: Easing.out(Easing.cubic), useNativeDriver: native }).start();
+  }, []);
+  return <Animated.View style={{ opacity: at, transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
+}
+
+/** Ачаалж байгаа хэсгийн хүрээ, зөөлөн анивчина. */
+export function Bone({ style }: { style: StyleProp<ViewStyle> }) {
+  const [glow] = useState(() => new Animated.Value(0.55));
+  useEffect(() => {
+    if (calm()) return;
+    const step = (toValue: number) => Animated.timing(glow, { toValue, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: native });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0.55)]));
+    loop.start();
+    return () => loop.stop();
+  }, []);
+  return <Animated.View style={[{ backgroundColor: color.line, borderRadius: 8, opacity: glow }, style]} />;
+}
+/** Жагсаалтын мөрүүд ирэх хүртэл яг тэр хэлбэрээр нь харуулна. */
+export const RowBones = ({ count = 3, size = 96 }: { count?: number; size?: number }) => (
+  <View accessibilityLabel="Ачаалж байна" style={{ gap: 12 }}>
+    {Array.from({ length: count }, (_, i) => (
+      <View key={i} style={[s.item, { gap: 16 }]}>
+        <Bone style={{ width: size, height: size, borderRadius: 14 }} />
+        <View style={{ flex: 1, gap: 10 }}><Bone style={{ width: '60%', height: 18 }} /><Bone style={{ width: '85%', height: 14 }} />{size > 80 ? <Bone style={{ width: '45%', height: 14 }} /> : null}</View>
+      </View>
+    ))}
+  </View>
+);
 
 /** Хэмжээг View өгнө: аппад суулгасан зураг өөрийн өндрөө авч, хэт томордог. */
 export function Photo({ src, style, label }: { src: string; style: StyleProp<ViewStyle>; label?: string }) {
@@ -63,14 +120,14 @@ export function SectionTitle({ title, right }: { title: string; right?: ReactNod
 export function TextLink({ label, onPress, arrow }: { label: string; onPress: () => void; arrow?: boolean }) {
   return (
     <Pressable accessibilityRole="link" onPress={onPress} hitSlop={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <T v="smallBold" c={color.brand}>{label}</T>
+      <T v="smallBold" c={color.accent}>{label}</T>
       {arrow ? <Icon name="chevron-right" size={16} /> : null}
     </Pressable>
   );
 }
 
 export function IconBox({ name, tone = 'mint', size = 44 }: { name: IconName; tone?: Tone | 'white'; size?: number }) {
-  const [bg, fg] = tone === 'white' ? [color.card, color.brand] : tones[tone];
+  const [bg, fg] = tone === 'white' ? [color.card, color.accent] : toneOf(tone);
   return <View style={[s.center, { width: size, height: size, borderRadius: 8, backgroundColor: bg }]}><Icon name={name} tint={fg} /></View>;
 }
 
@@ -89,9 +146,9 @@ export function ItemRow({ icon, tone, title, text, onPress, right, plain, on }: 
     </>
   );
   // Дарагдахгүй мөр энгийн View байна. Эс бөгөөс доторх товч нь дэлгэц уншигчид харагдахгүй.
-  if (!onPress) return <View style={[s.item, plain && s.itemPlain, on && { borderColor: color.brand }]}>{body}</View>;
+  if (!onPress) return <View style={[s.item, plain && s.itemPlain, on && { borderColor: color.accent }]}>{body}</View>;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.item, plain && s.itemPlain, (pressed || on) && { borderColor: color.brand }]}>{body}</Pressable>
+    <Tap accessibilityRole="button" onPress={onPress} pressedStyle={{ borderColor: color.accent }} style={[s.item, plain && s.itemPlain, on && { borderColor: color.accent }]}>{body}</Tap>
   );
 }
 
@@ -111,14 +168,14 @@ export function Button({ label, icon, kind = 'primary', onPress, busy, disabled,
   label: string; icon?: IconName; kind?: 'primary' | 'orange' | 'soft' | 'plain' | 'outline';
   onPress: () => void; busy?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>;
 }) {
-  const tint = kind === 'primary' ? color.inverse : kind === 'orange' || kind === 'outline' ? color.text : color.brand;
+  const tint = kind === 'primary' ? color.inverse : kind === 'orange' ? color.onOrange : kind === 'outline' ? color.text : color.accent;
   const off = busy || disabled;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={onPress}
-      style={({ pressed }) => [s.button, s[kind], (pressed || off) && { opacity: 0.65 }, style]}>
+    <Tap accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!busy }} disabled={off} onPress={() => { if (kind === 'primary' || kind === 'orange') buzz(); onPress(); }}
+      style={[s.button, s[kind], off && { opacity: 0.65 }, style]} pressedStyle={{ opacity: 0.85 }}>
       {busy ? <ActivityIndicator color={tint} /> : icon ? <Icon name={icon} tint={tint} /> : null}
       <T v="bold" c={tint} style={{ flexShrink: 1 }}>{label}</T>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -135,7 +192,7 @@ export function IconButton({ name, label, onPress, dot }: { name: IconName; labe
 export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress?: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} disabled={!onPress} onPress={onPress}
-      style={[s.chip, on && { backgroundColor: color.brand, borderColor: color.brand }]}>
+      style={[s.chip, on && { backgroundColor: color.brand, borderColor: color.accent }]}>
       <T v="smallBold" c={on ? color.inverse : color.text}>{label}</T>
     </Pressable>
   );
@@ -169,7 +226,7 @@ export function Segments<V extends string>({ options, value, onChange }: { optio
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
   return (
     <Pressable accessibilityRole="switch" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} hitSlop={6} onPress={() => onChange(!on)}
-      style={[s.toggle, { backgroundColor: on ? color.brand : '#E2E6E2', alignItems: on ? 'flex-end' : 'flex-start' }]}>
+      style={[s.toggle, { backgroundColor: on ? color.brand : color.off, alignItems: on ? 'flex-end' : 'flex-start' }]}>
       <View style={s.knob} />
     </Pressable>
   );
@@ -178,21 +235,20 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (on: bo
 /* ---------- Шошго, тэмдэглэл ---------- */
 
 export type Tone = 'mint' | 'orange' | 'red';
-const tones: Record<Tone, [string, string]> = {
-  mint: [color.mint, color.brand], orange: [color.orangeSoft, color.orangeText], red: [color.redSoft, color.red],
-};
+const toneOf = (tone: Tone): [string, string] =>
+  tone === 'orange' ? [color.orangeSoft, color.orangeText] : tone === 'red' ? [color.redSoft, color.red] : [color.mint, color.accent];
 
 export function Badge({ label, tone = 'mint', center }: { label: string; tone?: Tone; center?: boolean }) {
-  const [bg, fg] = tones[tone];
+  const [bg, fg] = toneOf(tone);
   return <View style={[s.badge, { backgroundColor: bg }, center && { alignSelf: 'center' }]}><T v="captionBold" c={fg}>{label}</T></View>;
 }
 
 export function Note({ icon = 'info', children, tone = 'mint', right }: { icon?: IconName; children: ReactNode; tone?: Tone; right?: ReactNode }) {
-  const [bg, fg] = tones[tone];
+  const [bg, fg] = toneOf(tone);
   return (
     <View style={[s.note, { backgroundColor: bg }]}>
       <Icon name={icon} tint={fg} />
-      <T v="small" c={tone === 'mint' ? color.brand : fg} style={{ flex: 1 }}>{children}</T>
+      <T v="small" c={tone === 'mint' ? color.accent : fg} style={{ flex: 1 }}>{children}</T>
       {right}
     </View>
   );
@@ -201,7 +257,10 @@ export function Note({ icon = 'info', children, tone = 'mint', right }: { icon?:
 export function Empty({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: ReactNode }) {
   return (
     <Card style={{ alignItems: 'center', paddingVertical: 32 }}>
-      <IconBox name={icon} size={52} />
+      <View style={s.emptyArt}>
+        <Icon name={icon} size={36} stroke={1.6} />
+        <View style={s.emptyPaw}><Icon name={icon === 'paw-print' ? 'heart' : 'paw-print'} size={16} tint={color.onOrange} /></View>
+      </View>
       <T v="bold" style={{ textAlign: 'center' }}>{title}</T>
       <T v="small" style={{ textAlign: 'center' }}>{text}</T>
       {children}
@@ -214,7 +273,7 @@ export const Failed = ({ text, onRetry }: { text: string; onRetry: () => void })
   <Empty icon="circle-alert" title="Ачаалж чадсангүй" text={text}><Button label="Дахин оролдох" icon="refresh-cw" kind="soft" onPress={onRetry} /></Empty>
 );
 
-export const Loading = () => <ActivityIndicator color={color.brand} style={{ marginVertical: 40 }} />;
+export const Loading = () => <ActivityIndicator color={color.accent} style={{ marginVertical: 40 }} />;
 
 /** Гарчиг, зааглагч зураастай жагсаалтын карт. */
 export function ListCard({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
@@ -268,9 +327,9 @@ export function Field({ label, error, hint, optional, children }: { label: strin
 export function Input({ icon, bad, right, style, ...rest }: TextInputProps & { icon?: IconName; bad?: boolean; right?: ReactNode; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const [focus, setFocus] = useState(false);
   return (
-    <View style={[s.input, focus && { borderColor: color.brand, borderWidth: 2, paddingHorizontal: 15 }, bad && { borderColor: color.red }]}>
+    <View style={[s.input, focus && { borderColor: color.accent, borderWidth: 2, paddingHorizontal: 15 }, bad && { borderColor: color.red }]}>
       {icon ? <Icon name={icon} tint={color.muted} /> : null}
-      <TextInput placeholderTextColor="#76817B" {...rest}
+      <TextInput placeholderTextColor={color.hint} {...rest}
         onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }} onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
         style={[s.inputText, rest.multiline && { minHeight: 84, paddingTop: 14, textAlignVertical: 'top' }, style]} />
       {right}
@@ -356,14 +415,14 @@ export function ToastHost() {
   }, [text]);
   if (!text) return null;
   return (
-    <View pointerEvents="none" style={[s.toast, { top: top + 12 }]} accessibilityLiveRegion="polite">
+    <View pointerEvents="none" style={[s.toast, { top: top + 12 }]} accessibilityLiveRegion="polite" key={text}>
       <Icon name={bad ? 'circle-alert' : 'circle-check'} tint={color.orange} />
       <T v="smallBold" c={color.inverse} style={{ flex: 1 }}>{text}</T>
     </View>
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   center: { alignItems: 'center', justifyContent: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 14, padding: 20, gap: 16 },
@@ -377,13 +436,15 @@ const s = StyleSheet.create({
   soft: { backgroundColor: color.mint },
   plain: { backgroundColor: 'transparent' },
   outline: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 14 },
+  emptyArt: { width: 88, height: 88, borderRadius: 44, backgroundColor: color.mint, alignItems: 'center', justifyContent: 'center' },
+  emptyPaw: { position: 'absolute', right: -2, bottom: 2, width: 32, height: 32, borderRadius: 16, borderWidth: 3, borderColor: color.card, backgroundColor: color.orange, alignItems: 'center', justifyContent: 'center' },
   iconButton: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', right: 10, top: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: color.orange },
   chip: { minHeight: 46, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   segments: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 14, backgroundColor: color.card, borderWidth: 1, borderColor: color.line },
   segment: { flex: 1, minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   toggle: { width: 52, height: 32, borderRadius: 16, padding: 4 },
-  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.card },
+  knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.inverse },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10 },
   banner: { backgroundColor: color.brand, borderRadius: 14, padding: 20, gap: 16 },
@@ -391,7 +452,7 @@ const s = StyleSheet.create({
   inputText: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: font.regular, fontSize: 17, color: color.text, outlineStyle: 'none' } as unknown as TextStyle,
   filter: { width: 36, height: 36, borderRadius: 8, backgroundColor: color.mint },
   option: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 8 },
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(16,34,28,0.45)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(6,14,11,0.55)' },
   sheet: { marginTop: 'auto', backgroundColor: color.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12, maxHeight: '88%' },
-  toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 12, backgroundColor: color.text, ...(shadow as object) },
-});
+  toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 12, backgroundColor: color.toast, ...(shadow as object) },
+}));

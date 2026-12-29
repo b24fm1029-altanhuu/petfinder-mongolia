@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { PetSelect } from '../components/pieces';
 import { Screen } from '../components/Screen';
 import { Banner, Button, Card, Empty, Icon, ItemRow, Row, T } from '../components/ui';
 import { ageOf, ageYears } from '../lib/format';
 import { setDaily, useDaily, usePet } from '../lib/store';
-import { color } from '../theme';
+import { color, themed, useTheme } from '../theme';
 
 const AGES = [
   ['paw-print', 'Гөлөг', 'Бага багаар, олон удаа хооллоно', '6 сар хүртэл өдөрт 3–4 удаа, 1 нас хүртэл 2–3 удаа. Өсөлтөд зориулсан хоол сонгоно.'],
@@ -15,6 +15,7 @@ const AGES = [
 ] as const;
 
 export default function Food() {
+  useTheme();
   const router = useRouter();
   const pet = usePet();
   const day = useDaily(pet?.id);
@@ -36,9 +37,9 @@ export default function Food() {
         {times.map((time, i) => (
           <Pressable key={time} accessibilityRole="checkbox" accessibilityLabel={names[i]} accessibilityState={{ checked: !!day.fed[i] }} aria-checked={!!day.fed[i]}
             onPress={() => setDaily(pet.id, { fed: times.map((_, k) => (k === i ? !day.fed[k] : !!day.fed[k])) })} style={[s.meal, day.fed[i] && { backgroundColor: color.mint, borderColor: color.mint }]}>
-            <Icon name={day.fed[i] ? 'circle-check' : 'clock'} tint={day.fed[i] ? color.brand : color.orangeText} />
+            <Icon name={day.fed[i] ? 'circle-check' : 'clock'} tint={day.fed[i] ? color.accent : color.orangeText} />
             <View style={{ flex: 1 }}><T v="smallBold">{names[i]}</T><T v="caption">{time}</T></View>
-            <T v="captionBold" c={day.fed[i] ? color.brand : i === next ? color.orangeText : color.muted}>{day.fed[i] ? 'Өгсөн' : i === next ? 'Дараагийн' : ''}</T>
+            <T v="captionBold" c={day.fed[i] ? color.accent : i === next ? color.orangeText : color.muted}>{day.fed[i] ? 'Өгсөн' : i === next ? 'Дараагийн' : ''}</T>
           </Pressable>
         ))}
         <T v="caption">{years < 1 ? 'Өсөж буй амьтныг олон удаа, бага багаар хооллоно.' : `Бие гүйцсэн ${pet.species === 'dog' ? 'нохойг' : 'муурыг'} ихэвчлэн өдөрт 2 удаа хооллодог.`} Хэмжээг хоолны шошго, малын эмчийн зөвлөгөөгөөр тохируулна.</T>
@@ -47,7 +48,7 @@ export default function Food() {
         <Row style={{ gap: 8 }}>
           {[1, 2, 3, 4].map((n) => (
             <Pressable key={n} accessibilityRole="button" accessibilityLabel={`${n} удаа ус сольсон`} onPress={() => setDaily(pet.id, { water: day.water === n ? n - 1 : n })}
-              style={[s.water, n <= day.water && { backgroundColor: color.greenSoft }]}><Icon name="droplets" tint={n <= day.water ? color.brand : color.muted} /></Pressable>
+              style={[s.water, n <= day.water && { backgroundColor: color.greenSoft }]}><Icon name="droplets" tint={n <= day.water ? color.accent : color.muted} /></Pressable>
           ))}
         </Row>
         <T v="caption">{day.water ? `Өнөөдөр ${day.water} удаа ус сольсон` : 'Ус солих бүртээ дусал дээр дарна уу'}</T>
@@ -64,7 +65,7 @@ export default function Food() {
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   meal: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 60, borderRadius: 8, borderWidth: 1, borderColor: color.line },
   water: { flex: 1, height: 44, borderRadius: 8, backgroundColor: color.page, alignItems: 'center', justifyContent: 'center' },
-});
+}));

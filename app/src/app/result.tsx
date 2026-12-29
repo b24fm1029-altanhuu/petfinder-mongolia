@@ -6,30 +6,31 @@ import { Button, Card, Empty, Icon, ItemRow, Row, T, toast } from '../components
 import { ageOf } from '../lib/format';
 import { findVets } from '../lib/geo';
 import { useStore } from '../lib/store';
-import { color } from '../theme';
+import { color, useTheme } from '../theme';
 
-const LEVELS = {
-  1: ['Гэртээ ажиглаарай', color.mint, color.brand, color.card],
+const levels = () => ({
+  1: ['Гэртээ ажиглаарай', color.mint, color.accent, color.card],
   2: ['Өнөөдөр эмчид үзүүлээрэй', color.orangeSoft, color.orangeText, color.orange],
-  3: ['Яаралтай эмнэлэгт хүргээрэй', color.redSoft, color.red, '#F3C9C4'],
-} as const;
+  3: ['Яаралтай эмнэлэгт хүргээрэй', color.redSoft, color.red, color.card],
+}) as const;
 const ICONS: IconName[] = ['utensils', 'heart-pulse', 'triangle-alert', 'stethoscope', 'eye'];
 
 export default function Result() {
+  useTheme();
   const router = useRouter();
   const { symptom, pets } = useStore();
   const pet = pets.find((p) => p.id === symptom?.petId);
   if (!symptom || !pet) return <Screen tab="pets" title="Зөвлөгөө"><Empty icon="heart-pulse" title="Зөвлөгөө алга" text="Эхлээд шинж тэмдгээ сонгоно уу."><Button label="Шинж тэмдэг сонгох" onPress={() => router.replace('/symptom')} /></Empty></Screen>;
 
   const { symptoms, note, duration, water, result } = symptom;
-  const [title, bg, fg, box] = LEVELS[result.lv as 1 | 2 | 3];
+  const [title, bg, fg, box] = levels()[result.lv as 1 | 2 | 3];
   const summary = `${pet.name}, ${ageOf(pet.born)}, ${pet.weight} кг. ${[...symptoms, note].filter(Boolean).join(', ')}. Үргэлжилсэн: ${duration.toLowerCase()}. Ус уух: ${water.toLowerCase()}.${pet.allergy ? ` Харшил: ${pet.allergy.toLowerCase()}.` : ''}`;
   const care = ['Цэвэр усыг бага багаар өгөх', 'Хүний эм өгөхгүй байх', symptoms.includes('Бөөлжих') ? 'Бөөлжилтийн тоо, өнгийг тэмдэглэх' : 'Шинж тэмдэг хувирах цагийг тэмдэглэх'];
 
   return (
     <Screen tab="pets" title="Зөвлөгөө" sub={symptoms.join(' · ') || note}>
       <Row style={{ backgroundColor: bg, borderRadius: 14, padding: 20, gap: 16 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: box, alignItems: 'center', justifyContent: 'center' }}><Icon name={result.lv === 1 ? 'circle-check' : 'triangle-alert'} size={26} tint={result.lv === 2 ? color.text : fg} /></View>
+        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: box, alignItems: 'center', justifyContent: 'center' }}><Icon name={result.lv === 1 ? 'circle-check' : 'triangle-alert'} size={26} tint={result.lv === 2 ? color.onOrange : fg} /></View>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h2">{title}</T>
           <T v="small" c={fg}>{[symptoms.length ? `${symptoms.length} шинж тэмдэг илэрсэн` : 'Тайлбараар үнэлсэн', water === 'Бага' ? 'ус бага ууж байна' : water === 'Үгүй' ? 'ус уухгүй байна' : ''].filter(Boolean).join(', ')}.</T>

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import type { IconName } from '../components/icons';
+import type { ThemeChoice } from '../theme';
 import { dayKey } from './format';
 import type { Triage } from './triage';
 import type { Pet } from './types';
@@ -13,6 +14,7 @@ export type Event = { id: string; icon: IconName; title: string; text: string; t
 export type Daily = { fed: boolean[]; water: number };
 export type Settings = {
   vaccine: boolean; feeding: boolean; location: boolean; reduceMotion: boolean;
+  theme: ThemeChoice;
   /** Хайлтын радиус, км. */
   radius: number;
 };
@@ -31,7 +33,7 @@ export type State = {
 
 const initial = (): State => ({
   user: null, pets: [], petId: '', rejected: [], events: [], readNotifs: [], daily: {}, symptom: null,
-  settings: { vaccine: true, feeding: false, location: true, reduceMotion: false, radius: 30 },
+  settings: { vaccine: true, feeding: false, location: true, reduceMotion: false, theme: 'auto', radius: 30 },
 });
 
 const KEY = 'app-state-v3:';

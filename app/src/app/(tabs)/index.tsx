@@ -1,26 +1,31 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { IconName } from '../../components/icons';
-import { ReportRow } from '../../components/pieces';
+import { HomePet, ReportRow } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
-import { Button, Icon, ItemRow, Loading, Note, Photo, Row, SectionTitle, T, TextLink } from '../../components/ui';
+import { Button, buzz, Icon, ItemRow, Note, Photo, Row, RowBones, SectionTitle, T, Tap, TextLink } from '../../components/ui';
 import { useInbox } from '../../lib/chats';
 import { titleOf } from '../../lib/format';
 import { useNotifs } from '../../lib/notifs';
-import { listMine } from '../../lib/reports';
+import { listMine, listReunited, type Reunited } from '../../lib/reports';
 import { useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
 import { useNearby } from '../../lib/useNearby';
-import { color } from '../../theme';
+import { color, themed, useTheme } from '../../theme';
 
 export default function Home() {
+  useTheme();
   const router = useRouter();
   const { user, pets } = useStore();
   const { list, error, reload } = useNearby();
+  const [happy, setHappy] = useState<Reunited[]>([]);
   const [mine, setMine] = useState<Report[]>([]);
   const loadMine = useCallback(() => listMine().then((r) => setMine(r.filter((x) => !x.closed)), () => {}), []);
-  useFocusEffect(useCallback(() => { loadMine(); }, [loadMine]));
+  useFocusEffect(useCallback(() => {
+    loadMine();
+    listReunited().then(setHappy, () => {});
+  }, [loadMine]));
   const chats = (useInbox().chats ?? []).filter((c) => c.unread).slice(0, 2);
   const due = useNotifs().filter((n) => n.due).slice(0, 2);
   const near = (list ?? []).filter((r) => r.kind === 'lost' && !r.mine).slice(0, 3);
@@ -58,30 +63,39 @@ export default function Home() {
       ) : null}
 
       <View style={{ gap: 12 }}>
-        <SectionTitle title="Ойролцоо алга болсон" right={<TextLink label="Бүгд" arrow onPress={() => router.navigate('/find')} />} />
+        <SectionTitle title="Ойролцоо алга болсон" right={<TextLink label="Газрын зураг" arrow onPress={() => router.push('/map')} />} />
         {error ? <Note icon="circle-alert" tone="red" right={<TextLink label="Дахин" onPress={reload} />}>{error}</Note> : null}
-        {!list ? (error ? null : <Loading />) : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Одоогоор ойролцоо зар алга.</T>}
+        {!list ? (error ? null : <RowBones count={2} />) : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Одоогоор ойролцоо зар алга.</T>}
       </View>
+
+      {happy.length ? (
+        <View style={{ gap: 12 }}>
+          <SectionTitle title="Гэртээ харьсан" right={<TextLink label="Бүгд" arrow onPress={() => router.push('/home-again')} />} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
+            {happy.slice(0, 8).map((p) => <View key={p.id} style={{ width: 150 }}><HomePet pet={p} /></View>)}
+          </ScrollView>
+        </View>
+      ) : null}
     </Screen>
   );
 }
 
 function BigAction({ icon, title, text, orange, onPress }: { icon: IconName; title: string; text: string; orange?: boolean; onPress: () => void }) {
-  const tint = orange ? color.text : color.inverse;
+  const tint = orange ? color.onOrange : color.inverse;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [s.big, { backgroundColor: orange ? color.orange : color.brand }, pressed && { opacity: 0.8 }]}>
+    <Tap accessibilityRole="button" accessibilityLabel={title} onPress={() => { buzz(); onPress(); }} style={[s.big, { backgroundColor: orange ? color.orange : color.brand }]}>
       <View style={[s.bigIcon, { backgroundColor: orange ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.14)' }]}><Icon name={icon} size={28} tint={tint} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <T v="h2" c={tint}>{title}</T>
-        <T v="small" c={orange ? color.text : color.onBrand}>{text}</T>
+        <T v="small" c={orange ? color.onOrange : color.onBrand}>{text}</T>
       </View>
       <Icon name="chevron-right" size={24} tint={tint} />
-    </Pressable>
+    </Tap>
   );
 }
 
-const s = StyleSheet.create({
+const s = themed(() => ({
   big: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 16 },
   bigIcon: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  active: { padding: 16, gap: 14, borderRadius: 14, borderWidth: 2, borderColor: color.brand, backgroundColor: color.card },
-});
+  active: { padding: 16, gap: 14, borderRadius: 14, borderWidth: 2, borderColor: color.accent, backgroundColor: color.card },
+}));
