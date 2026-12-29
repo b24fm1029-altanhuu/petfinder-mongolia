@@ -6,24 +6,33 @@ import { Button, Chips, Field, Icon, Input, ItemRow, Row, SectionTitle, Sheet, S
 import { ageOf, speciesName } from '../lib/format';
 import { DISTRICTS } from '../lib/geo';
 import { listMine } from '../lib/reports';
+import { saveProfile } from '../lib/session';
 import { setState, useStore } from '../lib/store';
 import { color } from '../theme';
 
 export default function Profile() {
   const router = useRouter();
-  const { user, pets, saved, ads } = useStore();
+  const { user, pets } = useStore();
   const [reports, setReports] = useState(0);
   const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', district: '' });
-  useFocusEffect(useCallback(() => { listMine().then((r) => setReports(r.filter((x) => x.status === 'lost').length), () => {}); }, []));
+  useFocusEffect(useCallback(() => { listMine().then((r) => setReports(r.filter((x) => !x.closed).length), () => {}); }, []));
   if (!user) return null;
-  const active = reports + ads.length;
+  const active = reports;
   const openEdit = () => { setForm({ name: user.name, phone: user.phone, district: user.district }); setEdit(true); };
-  function save() {
+  async function save() {
     if (!form.name.trim()) return toast('Нэрээ бичнэ үү.');
     const next = { ...user!, name: form.name.trim(), phone: form.phone.trim(), district: form.district };
-    setState({ user: next, account: next });
-    setEdit(false);
+    setBusy(true);
+    try {
+      if (next.name !== user!.name || next.district !== user!.district) await saveProfile(next.name, next.district);
+      setState({ user: next });
+      setEdit(false);
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+    setBusy(false);
   }
   return (
     <Screen title="Миний мэдээлэл" action={{ icon: 'settings', label: 'Тохиргоо', onPress: () => router.push('/settings') }}>
@@ -36,20 +45,20 @@ export default function Profile() {
       <Row style={{ alignItems: 'stretch' }}>
         <StatTile icon="paw-print" value={String(pets.length)} label="Амьтан" onPress={() => router.dismissTo('/pets')} />
         <StatTile icon="flag" value={String(active)} label="Зар" onPress={() => router.push('/mine')} />
-        <StatTile icon="heart" value={String(saved.length)} label="Хадгалсан" onPress={() => router.push('/adopt')} />
       </Row>
       <SectionTitle title="Миний амьтад" right={<TextLink label="Нэмэх" arrow onPress={() => router.push('/pet-form')} />} />
       {pets.map((p) => <ItemRow key={p.id} icon={p.species} title={p.name} text={`${p.breed || speciesName[p.species]} · ${ageOf(p.born)}`} onPress={() => { setState({ petId: p.id }); router.dismissTo('/pets'); }} />)}
       {pets.length ? null : <T v="small">Бүртгэлтэй амьтан алга.</T>}
       <SectionTitle title="Бүртгэл" />
       <ItemRow icon="flag" title="Миний зарууд" text={active ? `${active} зар` : 'Зар алга'} onPress={() => router.push('/mine')} />
+      <ItemRow icon="mail" title="И-мэйл" text={user.email} />
       <ItemRow icon="phone" title="Утас" text={user.phone || 'Нэмээгүй'} onPress={openEdit} />
       <ItemRow icon="settings" title="Тохиргоо" text="Сануулга, байршил" onPress={() => router.push('/settings')} />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Мэдээлэл засах">
-        <Field label="Нэр"><Input icon="user" value={form.name} onChangeText={(name) => setForm({ ...form, name })} /></Field>
-        <Field label="Утас"><Input icon="phone" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} /></Field>
+        <Field label="Нэр"><Input icon="user" maxLength={40} value={form.name} onChangeText={(name) => setForm({ ...form, name })} /></Field>
+        <Field label="Утас" hint="Зөвхөн энэ утсанд хадгална. Зар түгээх зурган дээр гаргаж болно."><Input icon="phone" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} /></Field>
         <Field label="Дүүрэг"><Chips options={DISTRICTS.map((d) => d.name)} value={form.district} onChange={(district) => setForm({ ...form, district })} /></Field>
-        <Button label="Хадгалах" icon="check" onPress={save} />
+        <Button label="Хадгалах" icon="check" busy={busy} onPress={save} />
       </Sheet>
     </Screen>
   );

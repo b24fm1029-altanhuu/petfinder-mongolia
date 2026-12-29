@@ -7,6 +7,7 @@ import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Field, Input, Loading, Photo, Row, T, Toggle, toast } from '../../components/ui';
 import { formatDate, formatTime, speciesName, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
+import { setState, useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
 import { color } from '../../theme';
 
@@ -16,15 +17,17 @@ export default function Poster() {
   const router = useRouter();
   const poster = useRef<ComponentRef<typeof View>>(null);
   const [report, setReport] = useState<Report | null>();
-  const [phone, setPhone] = useState('');
-  const [showPhone, setShowPhone] = useState(true);
+  const { user } = useStore();
+  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [showPhone, setShowPhone] = useState(!!user?.phone);
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { getReport(id).then((r) => { setReport(r); setPhone(r?.phone ?? ''); }, () => setReport(null)); }, [id]);
-  if (!report) return <Screen title="Зар түгээх">{report === undefined ? <Loading /> : <Empty icon="circle-alert" title="Зар олдсонгүй" text="Устсан байж магадгүй." />}</Screen>;
+  useEffect(() => { getReport(id).then(setReport, (e: Error) => { setError(e.message); setReport(null); }); }, [id]);
+  if (!report) return <Screen title="Зар түгээх">{report === undefined ? <Loading /> : <Empty icon="circle-alert" title="Зар олдсонгүй" text={error || 'Устсан байж магадгүй.'} />}</Screen>;
 
   const lost = report.kind === 'lost';
-  const contact = showPhone ? phone.trim() : '';
+  const contact = report.mine && showPhone ? phone.trim() : '';
   const when = `${formatDate(report.lastSeenAt)}, ${formatTime(report.lastSeenAt)}`;
   const facts = [
     ['Амьтан', [report.name ? report.breed || speciesName[report.species] : speciesName[report.species], report.color.toLowerCase(), report.size.toLowerCase()].filter(Boolean).join(', ')],
@@ -34,7 +37,7 @@ export default function Poster() {
     ['Байдал', report.condition],
   ].filter(([, v]) => v) as [string, string][];
   const text = [
-    `${report.sample ? '[ЖИШЭЭ] ' : ''}${lost ? 'АЛГА БОЛСОН' : 'ОЛДСОН АМЬТАН'}: ${titleOf(report)}`,
+    `${lost ? 'АЛГА БОЛСОН' : 'ОЛДСОН АМЬТАН'}: ${titleOf(report)}`,
     ...facts.map(([k, v]) => `${k}: ${v}`), contact && `Утас: ${contact}`,
     !report.approx && `Газрын зураг: https://www.google.com/maps/search/?api=1&query=${report.latitude},${report.longitude}`,
   ].filter(Boolean).join('\n');
@@ -53,7 +56,7 @@ export default function Poster() {
   }
 
   return (
-    <Screen title={fresh ? 'Зар бэлэн боллоо' : 'Зар түгээх'} sub="Найзууд, хорооллын группдээ илгээгээрэй">
+    <Screen title={fresh ? 'Зар нийтлэгдлээ' : 'Зар түгээх'} sub={fresh ? 'Одоо бусад хүмүүст харагдаж байна. Группдээ бас илгээгээрэй.' : 'Найзууд, хорооллын группдээ илгээгээрэй'}>
       <View ref={poster} collapsable={false} style={s.poster}>
         <View style={[s.band, { backgroundColor: lost ? color.red : color.brand }]}>
           <T v="display" c={color.inverse} maxFontSizeMultiplier={1} style={{ textAlign: 'center' }}>{lost ? 'АЛГА БОЛСОН' : 'ЭЗНИЙГ НЬ ХАЙЖ БАЙНА'}</T>
@@ -68,14 +71,13 @@ export default function Poster() {
         {contact ? (
           <View style={s.phone}><T v="bold" maxFontSizeMultiplier={1}>{lost ? 'Харсан бол залгаарай' : 'Таных бол залгаарай'}</T><T v="display" maxFontSizeMultiplier={1}>{contact}</T></View>
         ) : null}
-        {report.sample ? <View style={s.sample}><T v="captionBold" c={color.inverse}>ЖИШЭЭ ЗАР</T></View> : null}
       </View>
       <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={shareImage} />
       <Button label="Бичвэрээр илгээх" icon="message-circle" kind="soft" onPress={() => { Share.share({ message: text }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); }} />
-      <Card>
+      {report.mine ? <Card>
         <Row><T v="bold" style={{ flex: 1 }}>Утасны дугаар харуулах</T><Toggle label="Утасны дугаар харуулах" on={showPhone} onChange={setShowPhone} /></Row>
-        {showPhone ? <Field label="Утас"><Input icon="phone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder="9900 0000" /></Field> : null}
-      </Card>
+        {showPhone ? <Field label="Утас" hint="Зөвхөн илгээх зурган дээр гарна. Апп дотор харагдахгүй."><Input icon="phone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} onBlur={() => setState((st) => ({ user: st.user && { ...st.user, phone: phone.trim() } }))} placeholder="9900 0000" /></Field> : null}
+      </Card> : null}
       {report.mine ? <Button label="Төстэй амьтан харах" icon="search" kind="plain" onPress={() => router.push(`/match/${id}`)} /> : null}
       {fresh ? <Button label="Дууссан" kind="plain" onPress={() => router.dismissTo('/')} /> : null}
     </Screen>
@@ -86,5 +88,4 @@ const s = StyleSheet.create({
   poster: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
   band: { paddingVertical: 14, paddingHorizontal: 12 },
   phone: { alignItems: 'center', gap: 2, padding: 14, backgroundColor: color.orange },
-  sample: { position: 'absolute', right: 10, top: 84, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: color.text },
 });

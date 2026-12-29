@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SvgXml } from 'react-native-svg';
-import { CLOSE_UP, photoSource } from '../data/photos';
+import { photoSource } from '../data/photos';
 import { color, font, shadow } from '../theme';
 import { ICONS, type IconName } from './icons';
 
@@ -33,11 +33,10 @@ export function T({ v = 'body', c, style, ...rest }: TextProps & { v?: keyof typ
 }
 
 /** Хэмжээг View өгнө: аппад суулгасан зураг өөрийн өндрөө авч, хэт томордог. */
-export function Photo({ src, style, label, close }: { src: string; style: StyleProp<ViewStyle>; label?: string; close?: boolean }) {
-  const [zoom, x, y] = (close && CLOSE_UP[src]) || [1, 0, 0];
+export function Photo({ src, style, label }: { src: string; style: StyleProp<ViewStyle>; label?: string }) {
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: color.mint }, style]}>
-      {src ? <Image source={photoSource(src)} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, marginLeft: `${-x * 100}%`, marginTop: `${-y * 100}%` }} resizeMode="cover" accessibilityLabel={label} /> : <View style={[s.center, { flex: 1 }]}><Icon name="paw-print" size={28} tint={color.green} /></View>}
+      {src ? <Image source={photoSource(src)} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={label} /> : <View style={[s.center, { flex: 1 }]}><Icon name="paw-print" size={28} tint={color.green} /></View>}
     </View>
   );
 }
@@ -210,6 +209,11 @@ export function Empty({ icon, title, text, children }: { icon: IconName; title: 
   );
 }
 
+/** Ачаалж чадаагүй үед: шалтгаан, дахин оролдох товч. */
+export const Failed = ({ text, onRetry }: { text: string; onRetry: () => void }) => (
+  <Empty icon="circle-alert" title="Ачаалж чадсангүй" text={text}><Button label="Дахин оролдох" icon="refresh-cw" kind="soft" onPress={onRetry} /></Empty>
+);
+
 export const Loading = () => <ActivityIndicator color={color.brand} style={{ marginVertical: 40 }} />;
 
 /** Гарчиг, зааглагч зураастай жагсаалтын карт. */
@@ -337,23 +341,23 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
 /* ---------- Түр мэдэгдэл ---------- */
 
-const hosts = new Set<(text: string) => void>();
+const hosts = new Set<(t: { text: string; bad?: boolean }) => void>();
 /** Дэлгэцийн дээд талд түр бичвэр харуулна. Нээлттэй цонхны (Sheet) дээр ч гарна. */
-export const toast = (text: string) => hosts.forEach((show) => show(text));
+export const toast = (text: string, bad?: boolean) => hosts.forEach((show) => show({ text, bad }));
 
 export function ToastHost() {
-  const [text, setText] = useState('');
+  const [{ text, bad }, setText] = useState<{ text: string; bad?: boolean }>({ text: '' });
   const { top } = useSafeAreaInsets();
   useEffect(() => { hosts.add(setText); return () => { hosts.delete(setText); }; }, []);
   useEffect(() => {
     if (!text) return;
-    const timer = setTimeout(() => setText(''), 3800);
+    const timer = setTimeout(() => setText({ text: '' }), 3800);
     return () => clearTimeout(timer);
   }, [text]);
   if (!text) return null;
   return (
     <View pointerEvents="none" style={[s.toast, { top: top + 12 }]} accessibilityLiveRegion="polite">
-      <Icon name="circle-check" tint={color.orange} />
+      <Icon name={bad ? 'circle-alert' : 'circle-check'} tint={color.orange} />
       <T v="smallBold" c={color.inverse} style={{ flex: 1 }}>{text}</T>
     </View>
   );

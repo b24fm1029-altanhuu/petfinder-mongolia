@@ -1,159 +1,92 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { distanceKm } from './geo';
-import { sampleReports } from '../data/reports';
-import type { NearbyQuery, Report, ReportInfo } from './types';
+import { myId } from './session';
+import { run, supabase } from './supabase';
+import type { Coords, Kind, Report, ReportInfo, Sighting, Species } from './types';
 
-// Апп хоёр горимтой:
-//   1. EXPO_PUBLIC_API_URL хоосон: жишээ зарууд + энэ утсанд хадгалсан таны зарууд.
-//   2. EXPO_PUBLIC_API_URL бичсэн: petfinder-api серверээс уншиж, тийш илгээнэ.
-// Дэлгэцүүд зөвхөн доорх дөрвөн функцийг дууддаг тул аль горим болохыг мэдэх шаардлагагүй.
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').trim().replace(/\/+$/, '');
+// Алга болсон, олдсон зар, «харсан» мэдээ. Хэн юуг харж болохыг сервер шийднэ (supabase/migrations).
 
-export const usesApi = API_URL !== '';
+const BUCKET = 'pet-photos';
+const box = () => supabase.storage.from(BUCKET);
+export const photoUrl = (path: string) => box().getPublicUrl(path).data.publicUrl;
 
-export function listNearby(query: NearbyQuery): Promise<Report[]> {
-  return usesApi ? remote.list(query) : local.list(query);
-}
-export function listMine(): Promise<Report[]> {
-  return usesApi ? remote.mine() : local.mine();
-}
-export function getReport(id: string): Promise<Report | null> {
-  return usesApi ? remote.get(id) : local.get(id);
-}
-export function createReport(input: ReportInfo): Promise<Report> {
-  return usesApi ? remote.create(input) : local.create(input);
-}
-/** Амьтан эзэндээ очсон гэж тэмдэглэнэ. */
-export function markFound(id: string): Promise<Report> {
-  return usesApi ? remote.markFound(id) : local.markFound(id);
-}
-
-const blank = { kind: 'lost', name: '', breed: '', color: '', size: '', condition: '', place: '', phone: '' } as const;
-
-/* ---------- 1. Утсан доторх өгөгдөл ---------- */
-
-const PREFIX = 'report:';
-type Stored = Omit<Report, 'mine' | 'sample' | 'distanceKm'>;
-
-// Аппын эхний хувилбар зургийг photoUri гэж хадгалдаг байсан тул хоёуланг нь уншина.
-function fromStored(json: string): Report {
-  const { photoUri, ...r } = JSON.parse(json);
-  return { ...blank, ...r, photo: r.photo ?? photoUri, mine: true, sample: false };
-}
-
-const local = {
-  async mine() {
-    const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(PREFIX));
-    const rows = await AsyncStorage.multiGet(keys);
-    return rows.flatMap(([, json]) => (json ? [fromStored(json)] : [])).sort((a, b) => Number(b.id) - Number(a.id));
-  },
-  async list(q: NearbyQuery) {
-    return [...(await local.mine()), ...sampleReports]
-      .filter((r) => r.status === 'lost' && (!q.kind || r.kind === q.kind) && (!q.species || r.species === q.species))
-      .map((r) => ({ ...r, distanceKm: distanceKm(q, r) }))
-      .filter((r) => r.distanceKm <= q.radiusKm)
-      .sort((a, b) => a.distanceKm - b.distanceKm);
-  },
-  async get(id: string) {
-    const sample = sampleReports.find((r) => r.id === id);
-    if (sample) return sample;
-    const json = await AsyncStorage.getItem(PREFIX + id);
-    return json ? fromStored(json) : null;
-  },
-  async create(input: ReportInfo) {
-    const stored: Stored = { ...input, id: String(Date.now()), status: 'lost' };
-    await AsyncStorage.setItem(PREFIX + stored.id, JSON.stringify(stored));
-    return fromStored(JSON.stringify(stored));
-  },
-  async markFound(id: string) {
-    const report = await local.get(id);
-    if (!report || report.sample) throw new Error('Зар олдсонгүй.');
-    const { mine, sample, ...rest } = report;
-    const stored: Stored = { ...rest, status: 'found', foundAt: new Date().toISOString() };
-    await AsyncStorage.setItem(PREFIX + id, JSON.stringify(stored));
-    return { ...stored, mine, sample };
-  },
+type Row = {
+  id: string; owner: string; kind: Kind; species: Species; name: string; breed: string; color: string; size: string; condition: string;
+  description: string; place: string; photo_path: string; latitude: number; longitude: number; approx: boolean;
+  last_seen_at: string; status: 'open' | 'closed';
 };
 
-/* ---------- 2. petfinder-api сервер ---------- */
+const fromRow = ({ owner, photo_path, last_seen_at, status, ...r }: Row): Report => ({
+  ...r, photo: photoUrl(photo_path), lastSeenAt: last_seen_at, closed: status === 'closed', mine: owner === myId(),
+});
 
-// API-д нэвтрэлт хараахан байхгүй тул аль зар минийх болохыг утас өөрөө санана.
-const MINE_KEY = 'my-api-report-ids';
-
-type ApiReport = {
-  id: number; species: 'dog' | 'cat'; description: string; photoUrl: string;
-  latitude: number; longitude: number; lastSeenAt: string;
-  status: 'lost' | 'found'; foundAt: string | null; distanceKm?: number;
-};
-
-async function myIds(): Promise<string[]> {
-  return JSON.parse((await AsyncStorage.getItem(MINE_KEY)) ?? '[]');
+/** Дөрвөлжин талбайгаар серверээс авч, яг зайгаар нь утсан дээр шүүнэ. */
+export async function listNearby({ latitude, longitude, radiusKm }: Coords & { radiusKm: number }): Promise<Report[]> {
+  const dLat = radiusKm / 110.5;
+  const dLng = radiusKm / (111.3 * Math.max(0.1, Math.cos((latitude * Math.PI) / 180)));
+  const rows: Row[] = await run(
+    supabase.from('reports').select('*').eq('status', 'open')
+      .gte('latitude', latitude - dLat).lte('latitude', latitude + dLat)
+      .gte('longitude', longitude - dLng).lte('longitude', longitude + dLng)
+      .order('created_at', { ascending: false }).limit(300),
+  );
+  return rows.map(fromRow).map((r) => ({ ...r, distanceKm: distanceKm({ latitude, longitude }, r) }))
+    .filter((r) => r.distanceKm <= radiusKm);
 }
 
-function fromApi({ photoUrl, id, ...r }: ApiReport, mine: string[]): Report {
-  return { ...blank, ...r, id: String(id), photo: photoUrl, mine: mine.includes(String(id)), sample: false };
+export async function listMine(): Promise<Report[]> {
+  const rows: Row[] = await run(supabase.from('reports').select('*').eq('owner', myId()).order('created_at', { ascending: false }));
+  return rows.map(fromRow);
 }
 
-async function request(path: string, init?: RequestInit) {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 10_000);
-  let response: Response;
+export async function getReport(id: string): Promise<Report | null> {
+  const row: Row | null = await run(supabase.from('reports').select('*').eq('id', id).maybeSingle());
+  return row && fromRow(row);
+}
+
+async function upload(dataUri: string) {
+  const bytes = Uint8Array.from(atob(dataUri.slice(dataUri.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+  const path = `${myId()}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}.jpg`;
+  // React Native нь Blob биш, ArrayBuffer илгээхэд найдвартай ажилладаг.
+  await run(box().upload(path, bytes.buffer, { contentType: 'image/jpeg', cacheControl: '31536000' }));
+  return path;
+}
+
+/** photo: утаснаас сонгосон зураг (data:image/jpeg). */
+export async function createReport(input: ReportInfo, photo: string): Promise<Report> {
+  const photo_path = await upload(photo);
+  const { lastSeenAt, ...rest } = input;
   try {
-    response = await fetch(API_URL + path, { ...init, signal: abort.signal });
-  } catch {
-    throw new Error('Серверт холбогдож чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.');
-  } finally {
-    clearTimeout(timer);
+    const row: Row = await run(supabase.from('reports').insert({ ...rest, last_seen_at: lastSeenAt, photo_path }).select().single());
+    return fromRow(row);
+  } catch (e) {
+    box().remove([photo_path]).then(() => {}, () => {});
+    throw e;
   }
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Сервер хүсэлтийг хүлээж авсангүй (${response.status}).`);
-  return response.json();
 }
 
-const remote = {
-  async list(q: NearbyQuery) {
-    // API зөвхөн алга болсон амьтны зартай. «Олдсон» шүүлтүүр эзэндээ очсоныг нь харуулна.
-    const params = [
-      `lat=${q.latitude}`, `lng=${q.longitude}`, `radiusKm=${q.radiusKm}`, `status=${q.kind ?? 'lost'}`,
-      ...(q.species ? [`species=${q.species}`] : []),
-    ].join('&');
-    const mine = await myIds();
-    const rows: ApiReport[] | null = await request(`/reports?${params}`);
-    if (!rows) throw new Error('Серверийн хаяг буруу байна.');
-    return rows.map((r) => fromApi(r, mine));
-  },
-  async mine() {
-    const ids = await myIds();
-    const rows = await Promise.all(ids.map((id) => remote.get(id)));
-    return rows.filter((r) => r !== null);
-  },
-  async get(id: string) {
-    const row: ApiReport | null = await request(`/reports/${id}`);
-    return row ? fromApi(row, await myIds()) : null;
-  },
-  async create(input: ReportInfo) {
-    if (input.kind === 'found') throw new Error('Серверт олсон амьтны зар хүлээн авах хэсэг хараахан байхгүй.');
-    // API-д эдгээр талбар байхгүй тул тайлбарт нь нэмж илгээнэ. Утасны дугаарыг илгээхгүй.
-    const description = [
-      input.name && `Нэр: ${input.name}.`, input.breed && `Үүлдэр: ${input.breed}.`, input.color && `Өнгө: ${input.color}.`,
-      input.size && `Хэмжээ: ${input.size}.`, input.place && `Газар: ${input.place}.`, input.description,
-    ].filter(Boolean).join(' ');
-    const row: ApiReport | null = await request('/reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        species: input.species, description, photoUrl: input.photo,
-        latitude: input.latitude, longitude: input.longitude, lastSeenAt: input.lastSeenAt,
-      }),
-    });
-    if (!row) throw new Error('Серверийн хаяг буруу байна.');
-    const ids = [String(row.id), ...(await myIds())];
-    await AsyncStorage.setItem(MINE_KEY, JSON.stringify(ids));
-    return fromApi(row, ids);
-  },
-  async markFound(id: string) {
-    const row: ApiReport | null = await request(`/reports/${id}/found`, { method: 'PATCH' });
-    if (!row) throw new Error('Зар олдсонгүй.');
-    return fromApi(row, await myIds());
-  },
-};
+/** Амьтан эзэндээ очсон: зар жагсаалтаас алга болно. */
+export async function closeReport(id: string) {
+  await run(supabase.rpc('close_report', { report: id }));
+}
+
+export async function deleteReport(report: Report) {
+  await run(supabase.from('reports').delete().eq('id', report.id));
+  const path = report.photo.split(`/${BUCKET}/`)[1];
+  if (path) box().remove([path]).then(() => {}, () => {});
+}
+
+type SightingRow = { id: string; report_id: string; reporter: string; place: string; note: string; seen_at: string; created_at: string };
+const toSighting = (s: SightingRow): Sighting => ({ id: s.id, reportId: s.report_id, place: s.place, note: s.note, at: s.seen_at, sentAt: s.created_at, mine: s.reporter === myId() });
+
+export async function listSightings(reportId: string): Promise<Sighting[]> {
+  const rows: SightingRow[] = await run(supabase.from('sightings').select('*').eq('report_id', reportId).order('seen_at', { ascending: false }));
+  return rows.map(toSighting);
+}
+/** Миний заруудад бусдын илгээсэн сүүлийн мэдээ. */
+export async function listIncomingSightings(): Promise<Sighting[]> {
+  const rows: SightingRow[] = await run(supabase.from('sightings').select('*').neq('reporter', myId()).order('created_at', { ascending: false }).limit(30));
+  return rows.map(toSighting);
+}
+export async function addSighting(reportId: string, place: string, note: string, at: string) {
+  await run(supabase.from('sightings').insert({ report_id: reportId, place, note, seen_at: at }));
+}

@@ -4,6 +4,7 @@ import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
 import { Button, Card, Empty, Icon, ItemRow, Row, T, toast } from '../components/ui';
 import { ageOf } from '../lib/format';
+import { findVets } from '../lib/geo';
 import { useStore } from '../lib/store';
 import { color } from '../theme';
 
@@ -35,7 +36,7 @@ export default function Result() {
         </View>
       </Row>
       <Card title="Юунаас болсон байж болох вэ?">
-        {result.ca.map(([name, text], i) => <ItemRow key={name} icon={ICONS[i % ICONS.length]!} title={name} text={text} onPress={() => router.push({ pathname: '/chat', params: { q: `${name} гэж юу вэ? ${symptoms.join(', ')}` } })} />)}
+        {result.ca.map(([name, text], i) => <ItemRow key={name} icon={ICONS[i % ICONS.length]!} title={name} text={text} />)}
         <T v="caption">Энэ бол онош биш. Малын эмчид үзүүлээрэй.</T>
       </Card>
       <Card title="Одоо юу хийх вэ?">{care.map((x) => <Row key={x}><Icon name="circle-check" /><T v="small" c={color.text} style={{ flex: 1 }}>{x}</T></Row>)}</Card>
@@ -44,8 +45,7 @@ export default function Result() {
         <Button label="Илгээх" icon="share-2" kind="plain" onPress={() => Share.share({ message: summary }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.'))} />
       </Card>
       <Card title="Эдгээр илэрвэл шууд эмнэлэгт">{['Амьсгалахад хүндрэх', 'Цустай бөөлжих', 'Ухаан алдах, таталт'].map((x) => <Row key={x}><Icon name="triangle-alert" tint={color.red} /><T v="small" c={color.text}>{x}</T></Row>)}</Card>
-      <Button label="Ойрын эмнэлэг олох" icon="stethoscope" onPress={() => router.push('/vets')} />
-      <Button label="Дэлгэрүүлж асуух" icon="message-circle" kind="soft" onPress={() => router.push({ pathname: '/chat', params: { q: symptoms.join(', ') || note } })} />
+      <Button label="Ойрын эмнэлэг олох" icon="stethoscope" onPress={findVets} />
       <T v="caption">Энэ зөвлөгөөг AI биш, бэлэн дүрмээр гаргадаг.</T>
     </Screen>
   );

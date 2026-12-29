@@ -6,11 +6,10 @@ import { pickPhoto } from '../lib/photo';
 import { setState, usePet, useStore } from '../lib/store';
 import type { Report } from '../lib/types';
 import { color } from '../theme';
-import type { IconName } from './icons';
-import { Badge, Button, Chips, FieldButton, Icon, IconButton, Note, Photo, Row, Sheet, T, toast, type Tone } from './ui';
+import { Badge, Button, Chips, FieldButton, Icon, IconButton, Photo, Row, Sheet, T, toast } from './ui';
 
 export function ReportBadge({ report, center }: { report: Report; center?: boolean }) {
-  if (report.status === 'found') return <Badge center={center} label="Эзэндээ очсон" />;
+  if (report.closed) return <Badge center={center} label="Эзэндээ очсон" />;
   return report.kind === 'lost' ? <Badge center={center} label="Алга болсон" tone="orange" /> : <Badge center={center} label="Олдсон" />;
 }
 
@@ -23,58 +22,12 @@ export function ReportRow({ report, onPress, line, badge }: { report: Report; on
         <T v="bold" numberOfLines={1}>{titleOf(report)}</T>
         <T v="small" numberOfLines={1}>{line ?? subtitleOf(report)}</T>
         <Row style={{ gap: 5 }}><Icon name="map-pin" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{[report.place, report.distanceKm == null ? '' : formatKm(report.distanceKm)].filter(Boolean).join(' · ')}</T></Row>
-        <Row style={{ gap: 5 }}><Icon name="clock" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{report.status === 'found' ? 'Эзэндээ очсон' : timeAgo(report.lastSeenAt).replace(/^./, (c) => c.toUpperCase())}</T></Row>
+        <Row style={{ gap: 5 }}><Icon name="clock" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{report.closed ? 'Эзэндээ очсон' : timeAgo(report.lastSeenAt).replace(/^./, (c) => c.toUpperCase())}</T></Row>
       </View>
     </Pressable>
   );
 }
 export const distanceLine = (r: Report) => (r.distanceKm == null ? undefined : `Танаас ${formatKm(r.distanceKm)}`);
-
-/** Зураг дээрээ, бичвэр доороо байдаг хос баганын карт. */
-export function PhotoTile({ photo, badge, tone = 'orange', title, text, onPress, gold, full }: {
-  photo: string; badge: string; tone?: Tone; title: string; text: string; onPress?: () => void; gold?: boolean; full?: boolean;
-}) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={!onPress} onPress={onPress}
-      style={({ pressed }) => [s.tile, full && { maxWidth: '100%', flexBasis: 'auto' }, gold && { borderColor: color.orange, borderWidth: 2, padding: 7 }, pressed && { borderColor: color.brand }]}>
-      <Photo close src={photo} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
-      <View style={{ paddingHorizontal: 4, gap: 4, paddingBottom: 4 }}>
-        {badge ? <Badge label={badge} tone={tone} /> : null}
-        <T v="bold">{title}</T>
-        <T v="caption">{text}</T>
-      </View>
-    </Pressable>
-  );
-}
-export const Grid = ({ children }: { children: React.ReactNode }) => <View style={s.grid}>{children}</View>;
-
-/** Зурсан уут: жишээ барааны зураг. */
-export function Pack({ photo, tint, scale = 1 }: { photo: string; tint: string; scale?: number }) {
-  return (
-    <View style={{ width: 80 * scale, height: 108 * scale, borderRadius: 8 * Math.sqrt(scale), backgroundColor: tint, overflow: 'hidden', alignItems: 'center' }}>
-      <View style={{ position: 'absolute', top: 6 * scale, left: 0, right: 0, height: 12 * scale, backgroundColor: 'rgba(255,255,255,0.3)' }} />
-      <Photo src={photo} style={{ marginTop: 28 * scale, width: 56 * scale, height: 56 * scale, borderRadius: 28 * scale }} />
-      <View style={{ marginTop: 8 * scale, width: 40 * scale, height: 4 * scale, borderRadius: 2 * scale, backgroundColor: 'rgba(255,255,255,0.8)' }} />
-    </View>
-  );
-}
-
-export function SponsorCard({ title = 'Өвлийн хоолны санал', text = 'Жишээ брэнд. 01.15 хүртэл', to = '/shop' }: { title?: string; text?: string; to?: '/shop' | null }) {
-  const router = useRouter();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Зар: ${title}`} disabled={!to} onPress={() => to && router.push(to)} style={s.sponsor}>
-      <Row style={{ gap: 8 }}><Icon name="award" size={18} tint={color.orangeText} /><T v="captionBold" c={color.orangeText}>Алтан ивээн тэтгэгч · Зар</T></Row>
-      <Row style={{ gap: 16 }}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <T v="h2">{title}</T>
-          <T v="small">{text}</T>
-          <T v="smallBold" c={color.brand}>Дэлгэрэнгүй</T>
-        </View>
-        <Pack photo="shi" tint={color.orange} />
-      </Row>
-    </Pressable>
-  );
-}
 
 /** Идэвхтэй амьтнаа солих мөр. */
 export function PetSelect({ text }: { text?: string }) {
@@ -120,7 +73,7 @@ export function PhotoField({ photo, onChange, title, text, error, height = 170 }
       const picked = await pickPhoto(from);
       if (picked) onChange(picked);
     } catch (e) {
-      toast((e as Error).message);
+      toast((e as Error).message, true);
     }
     setBusy(false);
     setOpen(false);
@@ -203,77 +156,10 @@ export function DateField({ value, onChange, title, time, past }: { value: strin
   );
 }
 
-/** Чат серверт холбогдоогүй тул холбогдох товч бүр энэ цонхыг нээнэ. */
-export function ContactButton({ label, icon = 'message-circle', kind, who }: { label: string; icon?: IconName; kind?: 'primary' | 'soft' | 'plain'; who: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Button label={label} icon={icon} kind={kind} onPress={() => setOpen(true)} style={{ flexGrow: 1 }} />
-      <ContactSheet open={open} onClose={() => setOpen(false)} who={who} />
-    </>
-  );
-}
-export function ContactSheet({ open, onClose, who }: { open: boolean; onClose: () => void; who: string }) {
-  return (
-    <Sheet open={open} onClose={onClose} title={who}>
-      <T v="small">Апп дотор мессеж бичих боломж хараахан байхгүй.</T>
-      <Button label="Ойлголоо" onPress={onClose} />
-    </Sheet>
-  );
-}
-
 const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 16, alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start' },
-  tile: { flexGrow: 1, flexBasis: '45%', maxWidth: '48.5%', padding: 8, gap: 8, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
-  sponsor: { backgroundColor: color.orangeSoft, borderWidth: 1, borderColor: color.orange, borderRadius: 12, padding: 16, gap: 12 },
   photoBox: { borderWidth: 1, borderColor: color.green, borderRadius: 12, backgroundColor: color.mint, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 8 },
   photoIcon: { width: 48, height: 48, borderRadius: 10, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   photoEdit: { position: 'absolute', right: 12, bottom: 12, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 12, height: 36, borderRadius: 8, backgroundColor: color.card },
-  removePhoto: { position: 'absolute', right: 6, top: 6, width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: color.card },
   day: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center' },
 });
-
-/** Дугаарласан алхмууд. step хүртэлх нь хийгдсэн, step нь одоогийнх. */
-export function StepList({ steps, step }: { steps: [string, string?][]; step: number }) {
-  return (
-    <View style={{ gap: 16 }}>
-      {steps.map(([title, text], i) => {
-        const on = i <= step;
-        return (
-          <Row key={title}>
-            <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.brand : color.mint }}>
-              {i < step ? <Icon name="check" size={16} tint={color.inverse} /> : <T v="captionBold" c={on ? color.inverse : color.brand}>{i + 1}</T>}
-            </View>
-            <View style={{ flex: 1 }}>
-              <T v="smallBold" c={on ? color.text : color.muted}>{title}</T>
-              {text ? <T v="caption">{text}</T> : null}
-            </View>
-          </Row>
-        );
-      })}
-    </View>
-  );
-}
-
-/** Нэгээс гурван зураг. */
-export function PhotosField({ photos, onChange, title, text, error }: { photos: string[]; onChange: (photos: string[]) => void; title: string; text: string; error?: string }) {
-  if (!photos.length) return <PhotoField height={150} photo="" onChange={(p) => onChange([p])} title={title} text={text} error={error} />;
-  return (
-    <View style={{ gap: 8 }}>
-      <Row style={{ gap: 8, alignItems: 'flex-start' }}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ flex: 1 }}>
-            {photos[i] ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${i + 1}-р зургийг хасах`} onPress={() => onChange(photos.filter((_, k) => k !== i))}>
-                <Photo src={photos[i]!} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} />
-                <View style={s.removePhoto}><Icon name="x" size={16} /></View>
-              </Pressable>
-            ) : i === photos.length ? <PhotoField height={104} photo="" onChange={(p) => onChange([...photos, p])} title="Нэмэх" text="" /> : null}
-          </View>
-        ))}
-      </Row>
-      <T v="caption" c={error ? color.red : undefined}>{error || `${photos.length} зураг орсон`}</T>
-    </View>
-  );
-}

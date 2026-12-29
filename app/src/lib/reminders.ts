@@ -1,6 +1,5 @@
 import { Platform } from 'react-native';
-import { clinics } from '../data/samples';
-import { formatTime, shortDate } from './format';
+import { shortDate } from './format';
 import { getState } from './store';
 
 // Утас өөрөө сануулна: сервер хэрэггүй, апп хаалттай үед ч ирнэ.
@@ -13,7 +12,6 @@ import { setNotificationHandler } from 'expo-notifications/build/NotificationsHa
 import { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
 
 const supported = Platform.OS !== 'web';
-const DAY = 24 * 3600_000;
 
 if (supported) {
   setNotificationHandler({
@@ -21,9 +19,9 @@ if (supported) {
   });
 }
 
-/** Ирэх сануулгууд: вакцинаас 3 хоногийн өмнө ба өдөр нь 10:00 цагт, эмчийн цагаас нэг өдрийн өмнө. */
+/** Ирэх сануулгууд: вакцинаас 3 хоногийн өмнө ба өдөр нь 10:00 цагт. */
 export function upcoming(now = Date.now()) {
-  const { pets, appointments, settings } = getState();
+  const { pets, settings } = getState();
   if (!settings.vaccine) return [];
   const list: { at: Date; title: string; body: string }[] = [];
   for (const pet of pets) for (const v of pet.vaccines) {
@@ -34,10 +32,6 @@ export function upcoming(now = Date.now()) {
       at.setHours(10, 0, 0, 0);
       list.push({ at, title: `${pet.name}: ${v.name}`, body: before ? `3 хоногийн дараа, ${shortDate(v.next)}-нд хийлгэнэ.` : 'Өнөөдөр хийлгэх өдөр.' });
     }
-  }
-  for (const a of appointments) {
-    const clinic = clinics.find((c) => c.id === a.clinic)?.name;
-    list.push({ at: new Date(new Date(a.at).getTime() - DAY), title: 'Маргааш эмчид үзүүлнэ', body: `${clinic}, ${formatTime(a.at)}` });
   }
   // iPhone нэг апп-д 64-өөс олон сануулга зөвшөөрдөггүй.
   return list.filter((x) => x.at.getTime() > now).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 40);

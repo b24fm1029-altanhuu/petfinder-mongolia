@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import { setState, useStore } from '../lib/store';
 import { color } from '../theme';
-import { Button, Row, Sheet, T } from './ui';
+import { Row, T } from './ui';
 
 const MIN = 1;
-const MAX = 20;
+const MAX = 50;
 export const setRadius = (radius: number) => setState((s) => ({ settings: { ...s.settings, radius } }));
 
 /** Хайх зайын гулсуур. */
@@ -36,15 +36,6 @@ export function RadiusSlider() {
         <View pointerEvents="none" style={[s.thumb, { left: Math.min(width - 24, Math.max(0, at - 12)) }]} />
       </View>
     </View>
-  );
-}
-
-export function RadiusSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Шүүлтүүр">
-      <RadiusSlider />
-      <Button label="Харах" icon="check" onPress={onClose} />
-    </Sheet>
   );
 }
 

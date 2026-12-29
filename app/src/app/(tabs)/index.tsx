@@ -4,7 +4,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { IconName } from '../../components/icons';
 import { ReportRow } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
-import { Button, Icon, ItemRow, Loading, Photo, Row, SectionTitle, T, TextLink } from '../../components/ui';
+import { Button, Icon, ItemRow, Loading, Note, Photo, Row, SectionTitle, T, TextLink } from '../../components/ui';
+import { useInbox } from '../../lib/chats';
 import { titleOf } from '../../lib/format';
 import { useNotifs } from '../../lib/notifs';
 import { listMine } from '../../lib/reports';
@@ -16,16 +17,19 @@ import { color } from '../../theme';
 export default function Home() {
   const router = useRouter();
   const { user, pets } = useStore();
-  const { list } = useNearby();
+  const { list, error, reload } = useNearby();
   const [mine, setMine] = useState<Report[]>([]);
-  useFocusEffect(useCallback(() => { listMine().then((r) => setMine(r.filter((x) => x.status === 'lost')), () => {}); }, []));
+  const loadMine = useCallback(() => listMine().then((r) => setMine(r.filter((x) => !x.closed)), () => {}), []);
+  useFocusEffect(useCallback(() => { loadMine(); }, [loadMine]));
+  const chats = (useInbox().chats ?? []).filter((c) => c.unread).slice(0, 2);
   const due = useNotifs().filter((n) => n.due).slice(0, 2);
   const near = (list ?? []).filter((r) => r.kind === 'lost' && !r.mine).slice(0, 3);
 
   return (
-    <Screen tab="home" root title={`Сайн уу, ${user?.name ?? ''}`}>
+    <Screen tab="home" root title={`Сайн уу, ${user?.name ?? ''}`} onRefresh={() => Promise.all([reload(), loadMine()])}>
+      {chats.map((c) => <ItemRow key={c.id} on icon="message-circle" title={`${c.name}: шинэ мессеж`} text={c.last} onPress={() => router.push(`/chat/${c.id}`)} />)}
       <View style={{ gap: 12 }}>
-        <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар бэлдээд хүмүүст түгээнэ" onPress={() => router.push('/report?kind=lost')} />
+        <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар оруулж, бусдаас тусламж авна" onPress={() => router.push('/report?kind=lost')} />
         <BigAction orange icon="hand-heart" title="Би амьтан олсон" text="Эзнийг нь олоход тусална" onPress={() => router.push('/report?kind=found')} />
       </View>
 
@@ -41,7 +45,7 @@ export default function Home() {
               <Icon name="chevron-right" />
             </Row>
           </Pressable>
-          <Button label="Зарыг хүмүүст түгээх" icon="share-2" onPress={() => router.push(`/poster/${r.id}`)} />
+          <Button label="Фэйсбүүк, чатаар түгээх" icon="share-2" onPress={() => router.push(`/poster/${r.id}`)} />
         </View>
       ))}
 
@@ -55,8 +59,8 @@ export default function Home() {
 
       <View style={{ gap: 12 }}>
         <SectionTitle title="Ойролцоо алга болсон" right={<TextLink label="Бүгд" arrow onPress={() => router.navigate('/find')} />} />
-        {!list ? <Loading /> : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Ойролцоо зар алга.</T>}
-        {near.some((r) => r.sample) ? <T v="caption">Эдгээр нь жишээ зарууд.</T> : null}
+        {error ? <Note icon="circle-alert" tone="red" right={<TextLink label="Дахин" onPress={reload} />}>{error}</Note> : null}
+        {!list ? (error ? null : <Loading />) : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Одоогоор ойролцоо зар алга.</T>}
       </View>
     </Screen>
   );

@@ -1,5 +1,4 @@
 export type Species = 'dog' | 'cat';
-export type Status = 'lost' | 'found';
 export type Coords = { latitude: number; longitude: number };
 
 /** lost: эзэн нь хайж байна. found: олсон хүн эзнийг нь хайж байна. */
@@ -15,27 +14,23 @@ export type ReportInfo = Coords & {
   condition: string;
   description: string;
   place: string;
-  phone: string;
-  /** Жишээ зургийн нэр, утасны зураг (data:) эсвэл https холбоос. */
-  photo: string;
   lastSeenAt: string;
   /** Зөвхөн дүүрэг сонгосон. Цэг нь дүүргийн төв тул яг газар биш. */
-  approx?: boolean;
+  approx: boolean;
 };
 
 export type Report = ReportInfo & {
   id: string;
-  /** found болвол амьтан эзэндээ очсон, зар хаагдсан гэсэн үг. */
-  status: Status;
-  foundAt?: string | null;
+  /** Зургийн хаяг. */
+  photo: string;
+  /** Амьтан эзэндээ очсон, зар хаагдсан. */
+  closed: boolean;
   distanceKm?: number;
-  /** Энэ утаснаас оруулсан зар. */
+  /** Миний оруулсан зар. */
   mine: boolean;
-  /** Аппад суулгасан зохиомол зар. */
-  sample: boolean;
 };
 
-export type NearbyQuery = Coords & { radiusKm: number; kind?: Kind; species?: Species };
+export type Sighting = { id: string; reportId: string; place: string; note: string; at: string; sentAt: string; mine: boolean };
 
 export type Vaccine = { name: string; date: string; next: string; kind: 'vaccine' | 'pill' };
 export type Pet = {

@@ -4,7 +4,7 @@ import { Tabs } from 'expo-router';
 export default function TabsLayout() {
   return (
     <Tabs tabBar={() => null} screenOptions={{ headerShown: false }}>
-      {['index', 'find', 'pets', 'more'].map((name) => <Tabs.Screen key={name} name={name} />)}
+      {['index', 'find', 'chats', 'pets', 'more'].map((name) => <Tabs.Screen key={name} name={name} />)}
     </Tabs>
   );
 }

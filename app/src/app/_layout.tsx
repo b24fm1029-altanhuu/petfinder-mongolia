@@ -9,61 +9,61 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Logo } from '../components/Logo';
-import { Photo, T, ToastHost } from '../components/ui';
+import { Icon, T, ToastHost } from '../components/ui';
+import { useInboxSync } from '../lib/chats';
+import { configured } from '../lib/config';
 import { syncReminders } from '../lib/reminders';
-import { getState, loadStore, useStore } from '../lib/store';
+import { restoreSession } from '../lib/session';
+import { useStore } from '../lib/store';
 import { color } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function Layout() {
   const [fonts, fontError] = useFonts({ Inter_400Regular, Inter_600SemiBold, Manrope_500Medium, Manrope_700Bold });
-  const [loaded, setLoaded] = useState(false);
-  const [splash, setSplash] = useState(true);
-  const { user, settings, pets, appointments } = useStore();
+  const [restored, setRestored] = useState(false);
+  const { user, settings, pets } = useStore();
   const router = useRouter();
   const segments = useSegments();
-  const ready = loaded && (fonts || !!fontError);
+  const ready = restored && (fonts || !!fontError);
+  const signedIn = !!user;
 
-  useEffect(() => { loadStore().then(() => setLoaded(true)); }, []);
-  useEffect(() => {
-    if (!ready) return;
-    SplashScreen.hideAsync().catch(() => {});
-    const timer = setTimeout(() => setSplash(false), 1400);
-    return () => clearTimeout(timer);
-  }, [ready]);
-
-  useEffect(() => { if (ready) syncReminders().catch(() => {}); }, [ready, pets, appointments, settings]);
+  useEffect(() => { restoreSession().catch(() => {}).then(() => setRestored(true)); }, []);
+  useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+  useEffect(() => { if (ready) syncReminders().catch(() => {}); }, [ready, pets, settings]);
+  useInboxSync(signedIn);
 
   // Бүртгэлгүй бол танилцуулга руу, нэвтэрсэн бол нүүр рүү.
   const guest = ['onboarding', 'login', 'register'].includes(segments[0] ?? '');
+  const misplaced = guest === signedIn;
   useEffect(() => {
-    if (!ready || guest !== !!user) return;
+    if (!ready || !configured || !misplaced) return;
     if (router.canDismiss()) router.dismissAll();
-    router.replace(user ? '/' : '/onboarding');
-    if (user && !getState().pets.length && !getState().events.length) setTimeout(() => router.push('/pet-form?first=1'), 0);
-  }, [ready, guest, user]);
+    router.replace(signedIn ? '/' : '/onboarding');
+  }, [ready, misplaced, signedIn]);
 
   if (!ready) return null;
+  if (!configured) {
+    return (
+      <View style={s.center}>
+        <Logo size={72} light />
+        <T v="h1" c={color.inverse} style={{ textAlign: 'center' }}>Сервер холбогдоогүй байна</T>
+        <T c={color.onBrand} style={{ textAlign: 'center' }}>src/lib/config.ts файлд Supabase-ийн хаяг, publishable түлхүүрийг бичнэ.</T>
+      </View>
+    );
+  }
   return (
     <View style={{ flex: 1, backgroundColor: color.page }}>
-      <StatusBar style={splash ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.page }, animation: settings.reduceMotion ? 'none' : 'default' }}>
         <Stack.Screen name="(tabs)" />
       </Stack>
-      {splash ? (
-        <View style={s.splash}>
-          <Logo size={88} light />
-          <T v="display" c={color.inverse} style={{ textAlign: 'center' }}>PetFinder Mongolia</T>
-          <T c={color.onBrand} style={{ textAlign: 'center' }}>Амьтдаа хайрлая, хамтдаа хамгаалъя.</T>
-          <Photo src="hero" style={{ width: 280, height: 240, borderRadius: 8 }} />
-        </View>
-      ) : null}
+      {misplaced ? <View style={s.center}><Icon name="paw-print" size={48} tint={color.inverse} /></View> : null}
       <ToastHost />
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  splash: { ...StyleSheet.absoluteFill, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 20 },
+  center: { ...StyleSheet.absoluteFill, backgroundColor: color.brand, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 },
 });

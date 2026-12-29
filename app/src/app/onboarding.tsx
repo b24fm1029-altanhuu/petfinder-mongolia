@@ -6,7 +6,7 @@ import { Button, Photo, Row, T } from '../components/ui';
 import { color } from '../theme';
 
 const PAGES: { photo: string; title: string; text: string }[] = [
-  { photo: 'hero', title: 'Алга болсон амьтнаа ол', text: 'Зар бэлдээд найзууд, хорооллын группдээ шууд илгээнэ.' },
+  { photo: 'hero', title: 'Алга болсон амьтнаа ол', text: 'Зар оруулбал ойролцоох хүмүүст харагдаж, тантай шууд бичилцэнэ.' },
   { photo: 'leo', title: 'Вакциныг нь бүү март', text: 'Хугацаа нь болоход утас тань сануулна.' },
   { photo: 'gin', title: 'Амьтан олсон уу?', text: 'Зураг, газрыг нь оруулаад эзнийг нь олоход туслаарай.' },
 ];

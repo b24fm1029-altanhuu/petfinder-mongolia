@@ -1,27 +1,32 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Auth } from '../components/Auth';
-import { Button, Field, Input } from '../components/ui';
-import { setState, useStore } from '../lib/store';
-
-const digits = (s: string) => s.replace(/\D/g, '');
+import { Auth, EmailField, PasswordField } from '../components/Auth';
+import { Button, Note } from '../components/ui';
+import { login } from '../lib/session';
 
 export default function Login() {
   const router = useRouter();
-  const { account } = useStore();
-  const [id, setId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  function submit() {
-    const text = id.trim().toLowerCase();
-    if (!text) return setError('Нэр эсвэл утсаа бичнэ үү.');
-    const same = account && (account.name.toLowerCase() === text || account.email.toLowerCase() === text || (digits(text).length >= 8 && digits(account.phone) === digits(text)));
-    if (!same) return setError('Энэ утсанд ийм бүртгэл алга.');
-    setState({ user: account });
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!email.trim() || !password) return setError('И-мэйл, нууц үгээ бичнэ үү.');
+    setBusy(true);
+    setError('');
+    try {
+      await login(email.trim().toLowerCase(), password);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
   }
   return (
-    <Auth title="Тавтай морил" text="Бүртгүүлсэн нэр эсвэл утсаа бичнэ үү." swap={{ question: 'Бүртгэлгүй юу?', label: 'Бүртгүүлэх', onPress: () => router.replace('/register') }}>
-      <Field label="Нэр эсвэл утас" error={error}><Input icon="user" bad={!!error} autoCapitalize="none" value={id} onChangeText={(t) => { setId(t); setError(''); }} placeholder="Номин" /></Field>
-      <Button label="Орох" onPress={submit} />
+    <Auth title="Тавтай морил" text="Бүртгэлтэй и-мэйлээрээ нэвтэрнэ үү." swap={{ question: 'Бүртгэлгүй юу?', label: 'Бүртгүүлэх', onPress: () => router.replace('/register') }}>
+      <EmailField value={email} onChange={setEmail} />
+      <PasswordField value={password} onChange={setPassword} onSubmit={submit} />
+      {error ? <Note icon="circle-alert" tone="red">{error}</Note> : null}
+      <Button label="Нэвтрэх" busy={busy} onPress={submit} />
     </Auth>
   );
 }

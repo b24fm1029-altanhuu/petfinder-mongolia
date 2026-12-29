@@ -5,7 +5,7 @@ import { DateField, PhotoField } from '../components/pieces';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, Field, Input, Note, Row, Segments, Select, T, Toggle, toast } from '../components/ui';
 import { DISTRICTS, getMyCoords } from '../lib/geo';
-import { createReport, usesApi } from '../lib/reports';
+import { createReport } from '../lib/reports';
 import { addEvent, useStore } from '../lib/store';
 import type { Coords, Pet, Species } from '../lib/types';
 
@@ -24,7 +24,7 @@ export default function ReportForm() {
   const [more, setMore] = useState(!!pet);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const [photo, setPhoto] = useState(usesApi ? '' : pet?.photo ?? '');
+  const [photo, setPhoto] = useState(pet?.photo ?? '');
   const [name, setName] = useState(pet?.name ?? '');
   const [species, setSpecies] = useState<Species>(pet?.species ?? 'dog');
   const [breed, setBreed] = useState(pet?.breed ?? '');
@@ -34,7 +34,6 @@ export default function ReportForm() {
   const [condition, setCondition] = useState('');
   const [place, setPlace] = useState('');
   const [date, setDate] = useState(() => new Date().toISOString());
-  const [phone, setPhone] = useState(user?.phone ?? '');
   const [gps, setGps] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [district, setDistrict] = useState(DISTRICTS.find((d) => d.name === user?.district)?.name ?? DISTRICTS[0]!.name);
@@ -59,7 +58,7 @@ export default function ReportForm() {
   function fill(next: string) {
     const p = pets.find((x) => x.id === next);
     setPetId(next);
-    if (!usesApi) setPhoto(p?.photo ?? '');
+    setPhoto(p?.photo ?? '');
     setName(p?.name ?? '');
     setSpecies(p?.species ?? 'dog');
     setBreed(p?.breed ?? '');
@@ -71,7 +70,7 @@ export default function ReportForm() {
 
   async function submit() {
     const bad: Record<string, string> = {};
-    if (usesApi ? !/^https?:\/\/\S+$/.test(photo) : !photo) bad.photo = usesApi ? 'https:// гэж эхэлсэн холбоос бичнэ үү.' : 'Зураг оруулна уу.';
+    if (!photo.startsWith('data:')) bad.photo = 'Зураг оруулна уу.';
     if (lost && !name.trim()) bad.name = 'Нэрийг нь бичнэ үү.';
     if (!lost && !breed.trim()) bad.breed = 'Ямар харагдаж байгааг бичнэ үү.';
     if (!place.trim()) bad.place = 'Газрыг бичнэ үү.';
@@ -85,12 +84,12 @@ export default function ReportForm() {
     try {
       const report = await createReport({
         kind: lost ? 'lost' : 'found', species, name: lost ? name.trim() : '', breed: breed.trim(), color: tint.trim(), size: lost ? size : '',
-        condition: lost ? '' : condition, description: mark.trim(), place: place.trim(), phone: phone.trim(), photo, lastSeenAt: date, approx: !gps, ...at,
-      });
+        condition: lost ? '' : condition, description: mark.trim(), place: place.trim(), lastSeenAt: date, approx: !gps, ...at,
+      }, photo);
       addEvent({ icon: 'flag', title: lost ? `${name.trim()}: зар оруулсан` : 'Олдсон амьтны зар оруулсан', text: place.trim(), to: `/pet/${report.id}` });
       router.replace(`/poster/${report.id}?fresh=1`);
     } catch (e) {
-      toast((e as Error).message);
+      toast((e as Error).message, true);
       setBusy(false);
     }
   }
@@ -102,42 +101,34 @@ export default function ReportForm() {
           <Chips options={[...pets.map((p) => [p.id, p.name] as const), ['', 'Өөр амьтан'] as const]} value={petId} onChange={fill} />
         </Field>
       ) : null}
-      {usesApi ? (
-        // petfinder-api зураг хүлээн авдаггүй, зөвхөн холбоос авдаг.
-        <Field label="Зургийн холбоос" error={errors.photo} hint="Сервер зургийн файл хараахан авдаггүй.">
-          <Input icon="image" bad={!!errors.photo} autoCapitalize="none" keyboardType="url" value={photo} onChangeText={(p) => { setPhoto(p.trim()); clear('photo'); }} placeholder="https://" />
-        </Field>
-      ) : (
-        <PhotoField photo={photo} error={errors.photo} onChange={(p) => { setPhoto(p); clear('photo'); }} title="Зураг оруулах" text="Нүүр нь тод харагдсан зураг" />
-      )}
+      <PhotoField photo={photo} error={errors.photo} onChange={(p) => { setPhoto(p); clear('photo'); }} title="Зураг оруулах" text="Нүүр нь тод харагдсан зураг" />
       <Field label="Төрөл"><Segments options={SPECIES} value={species} onChange={setSpecies} /></Field>
-      {lost ? <Field label="Нэр" error={errors.name}><Input bad={!!errors.name} value={name} onChangeText={(t) => { setName(t); clear('name'); }} placeholder="Хасар" /></Field> : (
-        <Field label="Ямар харагдаж байна?" error={errors.breed}><Input bad={!!errors.breed} value={breed} onChangeText={(t) => { setBreed(t); clear('breed'); }} placeholder="Саарал, богино үстэй" /></Field>
+      {lost ? <Field label="Нэр" error={errors.name}><Input bad={!!errors.name} value={name} onChangeText={(t) => { setName(t); clear('name'); }} placeholder="Хасар" maxLength={40} /></Field> : (
+        <Field label="Ямар харагдаж байна?" error={errors.breed}><Input bad={!!errors.breed} value={breed} onChangeText={(t) => { setBreed(t); clear('breed'); }} placeholder="Саарал, богино үстэй" maxLength={80} /></Field>
       )}
       <Field label={lost ? 'Сүүлд хаана харагдсан бэ?' : 'Хаанаас олсон бэ?'} error={errors.place}>
-        <Input icon="map-pin" bad={!!errors.place} value={place} onChangeText={(t) => { setPlace(t); clear('place'); }} placeholder="Зайсан, 11-р хороо" />
+        <Input icon="map-pin" bad={!!errors.place} value={place} onChangeText={(t) => { setPlace(t); clear('place'); }} placeholder="Зайсан, 11-р хороо" maxLength={120} />
       </Field>
       <Row><T style={{ flex: 1 }}>Би яг одоо тэнд байна</T><Toggle label="GPS байршил" on={gps} onChange={setGps} /></Row>
-      {gps ? (coords ? <T v="caption">Утасны байршлыг зарт орууллаа.</T> : <T v="caption">Байршлыг тогтоож байна…</T>)
+      {gps ? (coords ? <T v="caption">Байршлыг орууллаа. Зар дээр 100 м орчим зөрүүтэй харагдана.</T> : <T v="caption">Байршлыг тогтоож байна…</T>)
         : <Field label="Дүүрэг"><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={setDistrict} /></Field>}
       <Field label="Хэзээ?"><DateField title="Хэзээ?" value={date} onChange={setDate} time past /></Field>
-      <Field label="Холбоо барих утас" hint="Түгээх зурган дээр гарна. Тэнд нь нууж болно."><Input icon="phone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholder="9900 0000" /></Field>
 
       <Button label={more ? 'Нэмэлт мэдээллийг хураах' : 'Нэмэлт мэдээлэл бичих'} icon={more ? 'minus' : 'plus'} kind="soft" onPress={() => setMore(!more)} />
       {more ? (
         <Card>
           {lost ? (
             <>
-              <Field label="Үүлдэр"><Input value={breed} onChangeText={setBreed} placeholder="Леонбергер" /></Field>
-              <Field label="Өнгө"><Input value={tint} onChangeText={setTint} placeholder="Хар, хүрэн" /></Field>
+              <Field label="Үүлдэр"><Input value={breed} onChangeText={setBreed} placeholder="Леонбергер" maxLength={80} /></Field>
+              <Field label="Өнгө"><Input value={tint} onChangeText={setTint} placeholder="Хар, хүрэн" maxLength={80} /></Field>
               <Field label="Хэмжээ"><Chips options={['Жижиг', 'Дунд', 'Том']} value={size} onChange={setSize} /></Field>
             </>
           ) : <Field label="Байдал"><Chips options={['Эрүүл', 'Бэртсэн', 'Айсан', 'Өлссөн']} value={condition} onChange={setCondition} /></Field>}
-          <Field label="Онцгой шинж"><Input value={mark} onChangeText={setMark} placeholder="Ногоон хүзүүвчтэй" /></Field>
+          <Field label="Онцгой шинж"><Input value={mark} onChangeText={setMark} placeholder="Ногоон хүзүүвчтэй" maxLength={500} /></Field>
         </Card>
       ) : null}
       {lost ? null : <Note icon="triangle-alert" tone="orange">Бэртсэн бол болгоомжтой барьж, эмнэлэгт хүргээрэй.</Note>}
-      <Button label="Зар бэлдэх" icon="check" busy={busy} onPress={submit} />
+      <Button label="Зар нийтлэх" icon="check" busy={busy} onPress={submit} />
     </Screen>
   );
 }
