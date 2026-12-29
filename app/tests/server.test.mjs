@@ -3,18 +3,20 @@
 //   npm run test:server
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { before, test } from 'node:test';
+import { after, before, test } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 
 const URL = process.env.TEST_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const KEY = process.env.TEST_SUPABASE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'; // CLI-ийн бүх компьютер дээр ижил туршилтын түлхүүр
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2Q==', 'base64');
 
+const people = [];
 async function person(name) {
   const db = createClient(URL, KEY, { auth: { persistSession: false } });
   const { data, error } = await db.auth.signUp({ email: `${randomUUID()}@example.com`, password: 'nuuts-ug-123', options: { data: { name, district: 'Хан-Уул' } } });
   assert.ifError(error);
-  return { db, id: data.user.id };
+  people.push({ db, id: data.user.id });
+  return people.at(-1);
 }
 const ok = ({ data, error }) => { assert.equal(error, null, error?.message); return data; };
 const denied = ({ error }) => assert.ok(error, 'Энэ үйлдэл хориглогдох ёстой');
@@ -28,6 +30,15 @@ let owner, friend, stranger, lost;
 before(async () => {
   [owner, friend, stranger] = await Promise.all(['Эзэн', 'Найз', 'Танихгүй'].map(person));
   lost = await post(owner);
+});
+
+// Туршилтын бүртгэл, зураг, зарыг үлдээхгүй.
+after(async () => {
+  for (const { db, id } of people) {
+    const files = (await db.storage.from('pet-photos').list(id)).data ?? [];
+    if (files.length) await db.storage.from('pet-photos').remove(files.map((f) => `${id}/${f.name}`));
+    await db.rpc('delete_account');
+  }
 });
 
 test('нэвтрээгүй хүн юу ч харахгүй', async () => {
