@@ -1,25 +1,29 @@
 {
   "expo": {
-    "name": "petfinder-app",
+    "name": "PetFinder",
     "slug": "petfinder-app",
-    "version": "1.0.0",
+    "scheme": "petfinder",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
+    "ios": { "supportsTablet": true },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+        "backgroundColor": "#153D32",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "web": { "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      "expo-router",
+      ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#153D32" }],
+      ["expo-location", { "locationWhenInUsePermission": "Ойролцоох төөрсөн амьтдыг харуулахын тулд байршлыг тань ашиглана." }],
+      ["expo-image-picker", {
+        "photosPermission": "Төөрсөн амьтныхаа зургийг сонгохын тулд зургийн санг нээнэ.",
+        "cameraPermission": "Амьтны зургийг авахын тулд камер ашиглана.",
+        "microphonePermission": false
+      }]
+    ]
   }
 }
