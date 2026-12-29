@@ -1,0 +1,16 @@
+// Компьютер дээр туршихад л хэрэглэнэ. Жинхэнэ төслийн тохиргоо Supabase-ийн самбарт байна.
+{
+  "project_id": "petfinder-mongolia",
+  "api": { "enabled": true, "port": 54321, "schemas": ["public"], "max_rows": 500 },
+  "db": { "port": 54322, "major_version": 17, "seed": { "enabled": false } },
+  "auth": {
+    "enabled": true,
+    "minimum_password_length": 8,
+    "email": { "enabled": true, "enable_confirmations": false }
+  },
+  "storage": { "enabled": true, "file_size_limit": "2MiB" },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

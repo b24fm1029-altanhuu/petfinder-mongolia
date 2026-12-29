@@ -1,0 +1,142 @@
+// Серверийн хамгаалалтыг хоёр, гурван өөр бүртгэлээр шалгана. Компьютер дээрх Supabase дээр л ажиллуулна:
+//   npx supabase start
+//   npm run test:server
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { before, test } from 'node:test';
+import { createClient } from '@supabase/supabase-js';
+
+const URL = process.env.TEST_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const KEY = process.env.TEST_SUPABASE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH'; // CLI-ийн бүх компьютер дээр ижил туршилтын түлхүүр
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEAYABgAAD/2Q==', 'base64');
+
+async function person(name) {
+  const db = createClient(URL, KEY, { auth: { persistSession: false } });
+  const { data, error } = await db.auth.signUp({ email: `${randomUUID()}@example.com`, password: 'nuuts-ug-123', options: { data: { name, district: 'Хан-Уул' } } });
+  assert.ifError(error);
+  return { db, id: data.user.id };
+}
+const ok = ({ data, error }) => { assert.equal(error, null, error?.message); return data; };
+const denied = ({ error }) => assert.ok(error, 'Энэ үйлдэл хориглогдох ёстой');
+const report = (who, extra = {}) => ({
+  kind: 'lost', species: 'dog', name: 'Хасар', place: 'Зайсан', photo_path: `${who.id}/a.jpg`,
+  latitude: 47.8908123, longitude: 106.9142987, last_seen_at: new Date().toISOString(), ...extra,
+});
+const post = async (who, extra) => ok(await who.db.from('reports').insert(report(who, extra)).select().single());
+
+let owner, friend, stranger, lost;
+before(async () => {
+  [owner, friend, stranger] = await Promise.all(['Эзэн', 'Найз', 'Танихгүй'].map(person));
+  lost = await post(owner);
+});
+
+test('нэвтрээгүй хүн юу ч харахгүй', async () => {
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  for (const t of ['profiles', 'reports', 'sightings', 'conversations', 'messages', 'blocks']) denied(await anon.from(t).select());
+  denied(await anon.rpc('my_chats'));
+  denied(await anon.rpc('start_chat', { report: lost.id }));
+  denied(await anon.storage.from('pet-photos').upload(`${owner.id}/x.jpg`, JPEG, { contentType: 'image/jpeg' }));
+});
+
+test('зар бусдад харагдана, байршил бүдгэрсэн байна', async () => {
+  const seen = ok(await friend.db.from('reports').select().eq('id', lost.id).single());
+  assert.equal(seen.latitude, 47.891);
+  assert.equal(seen.longitude, 106.914);
+});
+
+test('бусдын зарыг өөрчилж, устгаж, хааж чадахгүй', async () => {
+  denied(await friend.db.from('reports').update({ name: 'x' }).eq('id', lost.id));
+  ok(await friend.db.from('reports').delete().eq('id', lost.id));
+  denied(await friend.db.rpc('close_report', { report: lost.id }));
+  denied(await friend.db.from('reports').insert({ ...report(friend), owner: owner.id }));
+  denied(await friend.db.from('reports').insert({ ...report(friend), photo_path: `${owner.id}/a.jpg` }));
+  assert.equal(ok(await owner.db.from('reports').select().eq('id', lost.id)).length, 1);
+});
+
+test('профайл зөвхөн өөрт нь харагдана', async () => {
+  const rows = ok(await friend.db.from('profiles').select());
+  assert.deepEqual(rows.map((r) => r.id), [friend.id]);
+  ok(await friend.db.from('profiles').update({ name: 'Хулгайч' }).eq('id', owner.id));
+  assert.equal(ok(await owner.db.from('profiles').select().single()).name, 'Эзэн');
+});
+
+test('харсан мэдээ зөвхөн эзэн, илгээгч хоёрт харагдана', async () => {
+  ok(await friend.db.from('sightings').insert({ report_id: lost.id, place: 'Буудал', seen_at: new Date().toISOString() }));
+  assert.equal(ok(await owner.db.from('sightings').select().eq('report_id', lost.id)).length, 1);
+  assert.equal(ok(await friend.db.from('sightings').select().eq('report_id', lost.id)).length, 1);
+  assert.equal(ok(await stranger.db.from('sightings').select().eq('report_id', lost.id)).length, 0);
+  denied(await stranger.db.from('sightings').insert({ report_id: lost.id, reporter: friend.id, place: 'x', seen_at: new Date().toISOString() }));
+});
+
+test('чат: хоёр хүн бичилцэнэ, гурав дахь нь уншиж, бичиж чадахгүй', async () => {
+  const chat = ok(await friend.db.rpc('start_chat', { report: lost.id }));
+  assert.equal(ok(await friend.db.rpc('start_chat', { report: lost.id })), chat);
+  ok(await friend.db.from('messages').insert({ conversation_id: chat, body: 'Би харсан' }));
+  const [row] = ok(await owner.db.rpc('my_chats'));
+  assert.deepEqual([row.id, row.other_name, row.unread, row.last_body, row.i_own], [chat, 'Найз', 1, 'Би харсан', true]);
+  ok(await owner.db.rpc('read_chat', { chat }));
+  assert.equal(ok(await owner.db.rpc('my_chats'))[0].unread, 0);
+  ok(await owner.db.from('messages').insert({ conversation_id: chat, body: 'Хаана?' }));
+  assert.equal(ok(await friend.db.rpc('my_chats', { chat }))[0].unread, 1);
+
+  assert.equal(ok(await stranger.db.from('messages').select()).length, 0);
+  assert.equal(ok(await stranger.db.rpc('my_chats', { chat })).length, 0);
+  denied(await stranger.db.from('messages').insert({ conversation_id: chat, body: 'x' }));
+  denied(await friend.db.from('messages').insert({ conversation_id: chat, sender: owner.id, body: 'x' }));
+  denied(await friend.db.from('messages').delete().eq('conversation_id', chat));
+  denied(await stranger.db.rpc('set_blocked', { chat, value: true }));
+  denied(await stranger.db.from('conversations').select());
+
+  ok(await owner.db.rpc('set_blocked', { chat, value: true }));
+  denied(await friend.db.from('messages').insert({ conversation_id: chat, body: 'x' }));
+  denied(await friend.db.from('sightings').insert({ report_id: lost.id, place: 'x', seen_at: new Date().toISOString() }));
+  ok(await owner.db.rpc('set_blocked', { chat, value: false }));
+  ok(await friend.db.from('messages').insert({ conversation_id: chat, body: 'Баярлалаа' }));
+});
+
+test('эзэн нь харсан хүнтэйгээ чат нээнэ, өөрөө өөртэйгөө биш', async () => {
+  const mine = await post(owner);
+  denied(await owner.db.rpc('start_chat', { report: mine.id }));
+  ok(await stranger.db.from('sightings').insert({ report_id: mine.id, place: 'Гүүр', seen_at: new Date().toISOString() }));
+  const [s] = ok(await owner.db.from('sightings').select().eq('report_id', mine.id));
+  const chat = ok(await owner.db.rpc('start_chat', { report: mine.id, sighting: s.id }));
+  assert.equal(ok(await stranger.db.rpc('start_chat', { report: mine.id })), chat);
+  denied(await owner.db.rpc('start_chat', { report: lost.id, sighting: s.id }));
+});
+
+test('хаагдсан зар жагсаалтаас алга болж, шинэ чат нээгдэхгүй', async () => {
+  const r = await post(owner);
+  ok(await friend.db.rpc('start_chat', { report: r.id }));
+  ok(await owner.db.rpc('close_report', { report: r.id }));
+  assert.equal(ok(await stranger.db.from('reports').select().eq('id', r.id)).length, 0);
+  assert.equal(ok(await friend.db.from('reports').select().eq('id', r.id)).length, 1);
+  denied(await stranger.db.rpc('start_chat', { report: r.id }));
+});
+
+test('зураг: зөвхөн өөрийн хавтас, зөвхөн JPEG', async () => {
+  const box = (p) => p.db.storage.from('pet-photos');
+  const path = `${owner.id}/${randomUUID()}.jpg`;
+  ok(await box(owner).upload(path, JPEG, { contentType: 'image/jpeg' }));
+  const res = await fetch(box(owner).getPublicUrl(path).data.publicUrl);
+  assert.equal(res.status, 200);
+  denied(await box(friend).upload(`${owner.id}/${randomUUID()}.jpg`, JPEG, { contentType: 'image/jpeg' }));
+  denied(await box(friend).upload(path, JPEG, { contentType: 'image/jpeg', upsert: true }));
+  denied(await box(owner).upload(`${owner.id}/a.html`, Buffer.from('<b>'), { contentType: 'text/html' }));
+  assert.equal(ok(await box(friend).list(owner.id)).length, 0);
+  await box(friend).remove([path]);
+  assert.equal(ok(await box(owner).list(owner.id)).length, 1);
+});
+
+test('өдөрт 10-аас олон зар оруулахгүй', async () => {
+  const spammer = await person('Спам');
+  for (let i = 0; i < 10; i++) await post(spammer);
+  const { error } = await spammer.db.from('reports').insert(report(spammer));
+  assert.equal(error.message, 'too_many');
+});
+
+test('бүртгэлээ устгахад бүх зүйл нь устана', async () => {
+  const gone = await person('Явсан');
+  const r = await post(gone);
+  ok(await gone.db.rpc('delete_account'));
+  assert.equal(ok(await friend.db.from('reports').select().eq('id', r.id)).length, 0);
+});
