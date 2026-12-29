@@ -19,6 +19,8 @@ export type ReportInfo = Coords & {
   /** Жишээ зургийн нэр, утасны зураг (data:) эсвэл https холбоос. */
   photo: string;
   lastSeenAt: string;
+  /** Зөвхөн дүүрэг сонгосон. Цэг нь дүүргийн төв тул яг газар биш. */
+  approx?: boolean;
 };
 
 export type Report = ReportInfo & {

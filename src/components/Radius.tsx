@@ -8,7 +8,7 @@ const MIN = 1;
 const MAX = 20;
 export const setRadius = (radius: number) => setState((s) => ({ settings: { ...s.settings, radius } }));
 
-/** Хайлтын радиусын гулсуур. */
+/** Хайх зайын гулсуур. */
 export function RadiusSlider() {
   const { radius } = useStore().settings;
   const [width, setWidth] = useState(1);
@@ -27,8 +27,8 @@ export function RadiusSlider() {
   const at = ((radius - MIN) / (MAX - MIN)) * width;
   return (
     <View style={{ gap: 8 }}>
-      <Row><T v="smallBold" style={{ flex: 1 }}>Хайлтын радиус</T><T v="smallBold" c={color.brand}>{radius} км</T></Row>
-      <View {...pan.panHandlers} style={s.area} accessible accessibilityRole="adjustable" accessibilityLabel="Хайлтын радиус"
+      <Row><T v="smallBold" style={{ flex: 1 }}>Хайх зай</T><T v="smallBold" c={color.brand}>{radius} км</T></Row>
+      <View {...pan.panHandlers} style={s.area} accessible accessibilityRole="adjustable" accessibilityLabel="Хайх зай"
         accessibilityValue={{ min: MIN, max: MAX, now: radius }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => setRadius(Math.min(MAX, Math.max(MIN, radius + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}
         onLayout={(e) => { size.current = e.nativeEvent.layout.width; setWidth(size.current); }}>
@@ -43,7 +43,7 @@ export function RadiusSheet({ open, onClose }: { open: boolean; onClose: () => v
   return (
     <Sheet open={open} onClose={onClose} title="Шүүлтүүр">
       <RadiusSlider />
-      <Button label="Болсон" icon="check" onPress={onClose} />
+      <Button label="Харах" icon="check" onPress={onClose} />
     </Sheet>
   );
 }

@@ -11,21 +11,19 @@ import { Badge, Button, Chips, FieldButton, Icon, IconButton, Note, Photo, Row, 
 
 export function ReportBadge({ report, center }: { report: Report; center?: boolean }) {
   if (report.status === 'found') return <Badge center={center} label="Эзэндээ очсон" />;
-  return report.kind === 'lost' ? <Badge center={center} label="Төөрсөн" tone="orange" /> : <Badge center={center} label="Олдсон" />;
+  return report.kind === 'lost' ? <Badge center={center} label="Алга болсон" tone="orange" /> : <Badge center={center} label="Олдсон" />;
 }
 
-export function ReportRow({ report, onPress, line }: { report: Report; onPress: () => void; line?: string }) {
+export function ReportRow({ report, onPress, line, badge }: { report: Report; onPress: () => void; line?: string; badge?: boolean }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.row, pressed && { borderColor: color.brand }]}>
-      <Photo src={report.photo} style={{ width: 88, height: 88, borderRadius: 16 }} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <ReportBadge report={report} />
+      <Photo src={report.photo} style={{ width: 96, height: 96, borderRadius: 14 }} />
+      <View style={{ flex: 1, gap: 3 }}>
+        {badge ? <ReportBadge report={report} /> : null}
         <T v="bold" numberOfLines={1}>{titleOf(report)}</T>
         <T v="small" numberOfLines={1}>{line ?? subtitleOf(report)}</T>
-        <Row style={{ gap: 4 }}>
-          <Icon name="map-pin" size={14} tint={color.muted} />
-          <T v="caption" numberOfLines={1} style={{ flex: 1 }}>{[report.place, timeAgo(report.lastSeenAt)].filter(Boolean).join(', ')}</T>
-        </Row>
+        <Row style={{ gap: 5 }}><Icon name="map-pin" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{[report.place, report.distanceKm == null ? '' : formatKm(report.distanceKm)].filter(Boolean).join(' · ')}</T></Row>
+        <Row style={{ gap: 5 }}><Icon name="clock" size={16} tint={color.muted} /><T v="caption" numberOfLines={1} style={{ flex: 1 }}>{report.status === 'found' ? 'Эзэндээ очсон' : timeAgo(report.lastSeenAt).replace(/^./, (c) => c.toUpperCase())}</T></Row>
       </View>
     </Pressable>
   );
@@ -41,7 +39,7 @@ export function PhotoTile({ photo, badge, tone = 'orange', title, text, onPress,
       style={({ pressed }) => [s.tile, full && { maxWidth: '100%', flexBasis: 'auto' }, gold && { borderColor: color.orange, borderWidth: 2, padding: 7 }, pressed && { borderColor: color.brand }]}>
       <Photo close src={photo} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} />
       <View style={{ paddingHorizontal: 4, gap: 4, paddingBottom: 4 }}>
-        <Badge label={badge} tone={tone} />
+        {badge ? <Badge label={badge} tone={tone} /> : null}
         <T v="bold">{title}</T>
         <T v="caption">{text}</T>
       </View>
@@ -199,7 +197,7 @@ export function DateField({ value, onChange, title, time, past }: { value: strin
         {time ? (
           <Chips options={HOURS} value={formatTime(value) as (typeof HOURS)[number]} onChange={(h) => { const d = new Date(value); d.setHours(Number(h.slice(0, 2)), 0, 0, 0); set(d); }} />
         ) : null}
-        <Button label="Болсон" icon="check" onPress={() => setOpen(false)} />
+        <Button label="Сонгох" icon="check" onPress={() => setOpen(false)} />
       </Sheet>
     </>
   );
@@ -218,8 +216,7 @@ export function ContactButton({ label, icon = 'message-circle', kind, who }: { l
 export function ContactSheet({ open, onClose, who }: { open: boolean; onClose: () => void; who: string }) {
   return (
     <Sheet open={open} onClose={onClose} title={who}>
-      <Note icon="message-circle">Чат хараахан холбогдоогүй. Сервер бэлэн болмогц энд шууд мессеж бичнэ.</Note>
-      <Note icon="shield-check">Утасны дугаарыг хэнд ч харуулахгүй.</Note>
+      <T v="small">Апп дотор мессеж бичих боломж хараахан байхгүй.</T>
       <Button label="Ойлголоо" onPress={onClose} />
     </Sheet>
   );

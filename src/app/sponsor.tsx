@@ -20,7 +20,7 @@ export default function Sponsor() {
     setDone(true);
   }
   return (
-    <Screen tab="none" title="Алтан ивээн тэтгэгч" sub="Байгууллагад зориулсан" action={null}>
+    <Screen title="Алтан ивээн тэтгэгч" sub="Байгууллагад зориулсан" action={null}>
       <SponsorCard title={title.trim() || 'Танай зар ийм харагдана'} text={name.trim() || 'Лого, нэг гарчиг, нэг өгүүлбэр'} to={null} />
       <Card title="Хаана гарах вэ?">
         <ItemRow icon="house" title="Нүүр хуудас" text="Өдөрт нэг хэрэглэгчид 2-оос илүүгүй" onPress={() => router.dismissTo('/')} />
@@ -28,7 +28,7 @@ export default function Sponsor() {
         <ItemRow icon="heart" title="Үрчлэлт" text="Жагсаалтын төгсгөлд" onPress={() => router.push('/adopt')} />
       </Card>
       <Card title="Хаана хэзээ ч гарахгүй вэ?">
-        {['Яаралтай тусламж', 'AI эрүүл мэндийн зөвлөгөө', 'Төөрсөн амьтны хайлтын үр дүн'].map((x) => <Row key={x}><Icon name="x" tint={color.red} /><T v="smallBold" style={{ flex: 1 }}>{x}</T></Row>)}
+        {['Яаралтай тусламж', 'AI эрүүл мэндийн зөвлөгөө', 'Алга болсон амьтны хайлтын үр дүн'].map((x) => <Row key={x}><Icon name="x" tint={color.red} /><T v="smallBold" style={{ flex: 1 }}>{x}</T></Row>)}
         <T v="small">Зар бүр «Алтан ивээн тэтгэгч · Зар» шошготой байна.</T>
       </Card>
       <Card title="Хүсэлт илгээх">

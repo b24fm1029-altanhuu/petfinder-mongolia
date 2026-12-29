@@ -5,20 +5,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNotifs } from '../lib/notifs';
 import { color, font, NAV_HEIGHT, shadow } from '../theme';
 import type { IconName } from './icons';
-import { Icon, IconButton, Row, T } from './ui';
+import { Badge, Icon, IconButton, Row, T } from './ui';
 
-export type TabName = 'home' | 'find' | 'food' | 'health' | 'pets';
+export type TabName = 'home' | 'find' | 'pets' | 'more';
 
-const TABS: { name: TabName; path: '/' | '/find' | '/food' | '/health' | '/pets'; icon: IconName; label: string }[] = [
+const TABS: { name: TabName; path: '/' | '/find' | '/pets' | '/more'; icon: IconName; label: string }[] = [
   { name: 'home', path: '/', icon: 'house', label: 'Нүүр' },
   { name: 'find', path: '/find', icon: 'search', label: 'Хайх' },
-  { name: 'food', path: '/food', icon: 'utensils', label: 'Хоол' },
-  { name: 'health', path: '/health', icon: 'heart-pulse', label: 'Эрүүл мэнд' },
-  { name: 'pets', path: '/pets', icon: 'paw-print', label: 'Амьтан' },
+  { name: 'pets', path: '/pets', icon: 'paw-print', label: 'Амьтад' },
+  { name: 'more', path: '/more', icon: 'menu', label: 'Бусад' },
 ];
 
 /** Доод хөвөгч цэс. Дотоод хуудаснаас дарахад үндсэн таб руу буцаана. */
-export function BottomNav({ active }: { active: TabName | 'none' }) {
+export function BottomNav({ active }: { active: TabName }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   return (
@@ -28,9 +27,9 @@ export function BottomNav({ active }: { active: TabName | 'none' }) {
         return (
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
             onPress={() => (router.canDismiss() ? router.dismissTo(t.path) : router.navigate(t.path))} style={[s.tab, on && { backgroundColor: color.mint }]}>
-            <Icon name={t.icon} size={22} tint={on ? color.brand : color.muted} />
+            <Icon name={t.icon} size={24} tint={on ? color.brand : color.muted} />
             <T v="caption" c={on ? color.brand : color.muted} numberOfLines={1} maxFontSizeMultiplier={1}
-              style={{ fontFamily: on ? font.heading : font.medium, fontSize: 11.5, letterSpacing: -0.3 }}>{t.label}</T>
+              style={{ fontFamily: on ? font.semi : font.regular, fontSize: 13, lineHeight: 17 }}>{t.label}</T>
           </Pressable>
         );
       })}
@@ -45,23 +44,20 @@ export function useBack() {
   return () => (router.canGoBack() ? router.back() : router.replace('/'));
 }
 
-export function Header({ title, sub, back, action, onTitle }: { title: string; sub?: string; back?: boolean; action?: Action | null; onTitle?: () => void }) {
+export function Header({ title, sub, back, action, sample }: { title: string; sub?: string; back?: boolean; action?: Action | null; sample?: boolean }) {
   const router = useRouter();
   const goBack = useBack();
   const unread = useNotifs().some((n) => n.isNew);
-  const right: Action | null = action === undefined
+  const right: Action | null = action === undefined && !back
     ? { icon: 'bell', label: 'Мэдэгдэл', onPress: () => router.push('/notifications'), dot: unread }
-    : action;
+    : action ?? null;
   return (
     <Row style={{ gap: 8, minHeight: 56 }}>
       {back ? <IconButton name="chevron-left" label="Буцах" onPress={goBack} /> : null}
       <View style={{ flex: 1, gap: 4, marginLeft: back ? 8 : 0 }}>
-        {onTitle ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Миний профайл" onPress={onTitle} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <T v="h1" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T><Icon name="chevron-right" tint={color.muted} />
-          </Pressable>
-        ) : <T v="h1" accessibilityRole="header">{title}</T>}
+        <T v="h1" accessibilityRole="header">{title}</T>
         {sub ? <T v="small">{sub}</T> : null}
+        {sample ? <Badge label="Жишээ мэдээлэл" tone="orange" /> : null}
       </View>
       {right ? <IconButton name={right.icon} label={right.label} onPress={right.onPress} dot={right.dot} /> : null}
     </Row>
@@ -70,8 +66,8 @@ export function Header({ title, sub, back, action, onTitle }: { title: string; s
 
 /** Бүх дэлгэцийн хүрээ: гарчиг, гүйлгэх хэсэг, доод цэс. */
 export function Screen({ children, tab, root, onRefresh, footer, scrollRef, ...header }: {
-  children: ReactNode; tab?: TabName | 'none'; root?: boolean; onRefresh?: () => void; footer?: ReactNode;
-  scrollRef?: Ref<ComponentRef<typeof ScrollView>>; title?: string; sub?: string; back?: boolean; action?: Action | null; onTitle?: () => void;
+  children: ReactNode; tab?: TabName; root?: boolean; onRefresh?: () => void; footer?: ReactNode;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>; title?: string; sub?: string; back?: boolean; action?: Action | null; sample?: boolean;
 }) {
   const { top, bottom } = useSafeAreaInsets();
   const { title, back = !root, ...rest } = header;

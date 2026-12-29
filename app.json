@@ -3,7 +3,7 @@
     "name": "PetFinder",
     "slug": "petfinder-app",
     "scheme": "petfinder",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,7 +18,7 @@
     "plugins": [
       "expo-router",
       ["expo-splash-screen", { "image": "./assets/icon.png", "imageWidth": 160, "backgroundColor": "#153D32" }],
-      ["expo-location", { "locationWhenInUsePermission": "Ойролцоох төөрсөн амьтдыг харуулахын тулд байршлыг тань ашиглана." }],
+      ["expo-location", { "locationWhenInUsePermission": "Ойролцоох алга болсон амьтдыг харуулахын тулд байршлыг тань ашиглана." }],
       ["expo-image-picker", {
         "photosPermission": "Төөрсөн амьтныхаа зургийг сонгохын тулд зургийн санг нээнэ.",
         "cameraPermission": "Амьтны зургийг авахын тулд камер ашиглана.",

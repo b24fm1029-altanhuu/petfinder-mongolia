@@ -33,7 +33,7 @@ export type State = {
   draft: Record<string, unknown> | null;
   caseSteps: Record<string, number>;
   appointments: { clinic: string; at: string }[];
-  sightings: Record<string, { place: string; at: string }[]>;
+  sightings: Record<string, { place: string; at: string; note?: string }[]>;
   rejected: string[];
   events: Event[];
   readNotifs: string[];

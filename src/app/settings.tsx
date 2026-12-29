@@ -1,45 +1,53 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
-import { Button, Card, ItemRow, Note, Sheet, T, Toggle } from '../components/ui';
+import { Button, Card, ItemRow, Sheet, T, TextLink, Toggle, toast } from '../components/ui';
+import { askReminders, testReminder } from '../lib/reminders';
 import { locate } from '../lib/geo';
 import { setState, signOut, useStore, type Settings } from '../lib/store';
 
 type Key = Exclude<keyof Settings, 'radius'>;
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { settings } = useStore();
-  const [sheet, setSheet] = useState<'' | 'lang' | 'out'>('');
+  const [sheet, setSheet] = useState<'' | 'out'>('');
   const groups: [string, [Key, IconName, string, string][]][] = [
-    ['Мэдэгдэл', [
-      ['match', 'sparkles', 'AI тохирол', 'Төстэй амьтан олдоход'],
-      ['nearby', 'map-pin', 'Ойролцоох зар', `${settings.radius} км радиуст`],
-      ['vaccine', 'syringe', 'Вакцин, эмчилгээ', '14 хоногийн өмнөөс'],
-      ['feeding', 'utensils', 'Хооллох цаг', 'Хуваарийн дагуу'],
+    ['Утасны сануулга', [
+      ['vaccine', 'syringe', 'Вакцин, эмчийн цаг', 'Апп хаалттай үед ч ирнэ'],
     ]],
-    ['Нууцлал', [
-      ['location', 'map-pin', 'Байршил ашиглах', 'Зөвхөн апп нээлттэй үед'],
-      ['hidePhone', 'phone', 'Утас нуух', 'Зөвшөөрсөн хүнд харагдана'],
+    ['Апп доторх мэдэгдэл', [
+      ['nearby', 'map-pin', 'Ойролцоох зар', `${settings.radius} км дотор`],
+      ['match', 'search', 'Төстэй амьтан', 'Таны зартай төстэй нь'],
+      ['feeding', 'utensils', 'Хооллох цаг', 'Өглөө, орой'],
     ]],
-    ['Харагдац', [['reduceMotion', 'eye', 'Хөдөлгөөн багасгах', 'Анимэйшнийг хязгаарлана']]],
+    ['Бусад', [
+      ['location', 'map-pin', 'Байршил ашиглах', 'Ойрын зарыг харуулна'],
+      ['reduceMotion', 'eye', 'Хөдөлгөөн багасгах', 'Дэлгэц тайван солигдоно'],
+    ]],
   ];
   function set(key: Key, on: boolean) {
     setState((s) => ({ settings: { ...s.settings, [key]: on } }));
     if (key === 'location') locate();
+    if (key === 'vaccine' && on) askReminders().then((ok) => { if (!ok) toast('Утасны тохиргооноос мэдэгдлийг зөвшөөрнө үү.'); }, () => {});
+  }
+  async function test() {
+    const ok = await testReminder().catch(() => false);
+    toast(ok ? '5 секундийн дараа мэдэгдэл ирнэ.' : 'Мэдэгдэл асаагүй байна. Утасны тохиргооноос зөвшөөрнө үү.');
   }
   return (
     <Screen title="Тохиргоо">
       {groups.map(([title, rows]) => (
         <Card key={title} title={title}>
           {rows.map(([key, icon, name, text]) => <ItemRow key={key} plain icon={icon} title={name} text={text} right={<Toggle label={name} on={settings[key]} onChange={(on) => set(key, on)} />} />)}
-          {title === 'Харагдац' ? <ItemRow icon="globe" title="Хэл" text="Монгол" onPress={() => setSheet('lang')} /> : null}
+          {title === 'Утасны сануулга' && settings.vaccine ? <Button label="Сануулгыг турших" icon="bell" kind="soft" onPress={test} /> : null}
         </Card>
       ))}
       <Button label="Бүртгэлээс гарах" icon="log-out" kind="soft" onPress={() => setSheet('out')} />
-      <T v="caption">Мэдэгдэл апп дотор харагдана. Апп хаалттай үед ирэх мэдэгдэл хараахан холбогдоогүй.</T>
-      <Sheet open={sheet === 'lang'} onClose={() => setSheet('')} title="Хэл"><ItemRow icon="globe" title="Монгол" text="Сонгосон" on /><Note>Одоогоор зөвхөн монгол хэлтэй.</Note></Sheet>
+      <TextLink label="Админы дэлгэц (загвар)" onPress={() => router.push('/admin')} />
       <Sheet open={sheet === 'out'} onClose={() => setSheet('')} title="Бүртгэлээс гарах уу?">
-        <T v="small">Амьтад, зарууд тань энэ утсанд үлдэнэ. Ижил утасны дугаараар буцаж нэвтэрнэ.</T>
+        <T v="small">Амьтад, зарууд тань энэ утсанд үлдэнэ. Дараа нь буцаж орж болно.</T>
         <Button label="Гарах" icon="log-out" onPress={() => { setSheet(''); signOut(); }} />
         <Button label="Болих" kind="plain" onPress={() => setSheet('')} />
       </Sheet>

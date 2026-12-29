@@ -176,7 +176,7 @@ export function answer(q: string, p: Pet | undefined, photo = false): Answer {
     return {
       lv: 'a',
       x: 'Эхлээд сүүлд харагдсан газрын эргэн тойрныг шалгаад, зураг, байршилтай зар оруулаарай.',
-      go: ['/report?kind=lost', 'Төөрсөн зар оруулах'],
+      go: ['/report?kind=lost', 'Алга болсон зар оруулах'],
       f: ['Ойролцоох эмнэлэг олох'],
     };
   if (/хөдөлг|алхуул|дасгал/i.test(q))

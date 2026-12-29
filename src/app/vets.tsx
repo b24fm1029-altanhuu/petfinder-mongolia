@@ -28,10 +28,10 @@ export default function Vets() {
   const list = clinics.map((c) => ({ ...c, km: distanceKm(coords, c) })).sort((a, b) => a.km - b.km)
     .filter((c) => (tag === 'Ойр' || c.tags.includes(tag)) && `${c.name} ${c.services} ${c.district} ${c.tags.join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Screen tab="health" title="Малын эмнэлэг" sub="Танд ойр байгаа эмнэлгүүд">
-      <SearchBar value={q} onChange={setQ} placeholder="Эмнэлэг, үйлчилгээ хайх" onFilter={() => setSheet(true)} />
+    <Screen tab="more" title="Малын эмнэлэг" sample>
+      <SearchBar value={q} onChange={setQ} placeholder="Эмнэлэг хайх" onFilter={() => setSheet(true)} />
       <Chips options={['Ойр', '24 цаг', 'Мэс засал', 'Вакцин', 'Онлайн']} value={tag} onChange={setTag} />
-      <MapView center={coords} radiusKm={radius} height={300} pins={list.map((c) => ({ id: c.id, kind: 'clinic', label: c.name, latitude: c.latitude, longitude: c.longitude, onPress: () => router.push(`/vet/${c.id}`) }))} />
+      <MapView center={coords} radiusKm={radius} height={240} pins={list.map((c) => ({ id: c.id, kind: 'clinic', label: c.name, latitude: c.latitude, longitude: c.longitude, onPress: () => router.push(`/vet/${c.id}`) }))} />
       {list.map((c) => {
         const [label, tone] = openState(c);
         return (
@@ -46,10 +46,9 @@ export default function Vets() {
         );
       })}
       {list.length ? null : <Empty icon="stethoscope" title="Эмнэлэг олдсонгүй" text="Хайлтаа өөрчлөөд үзээрэй." />}
-      <T v="caption">Жишээ мэдээлэл. Бодит эмнэлгийг админ баталгаажуулж нэмнэ.</T>
       <Row style={s.sos}>
         <Icon name="triangle-alert" tint={color.red} />
-        <View style={{ flex: 1 }}><T v="smallBold" c={color.red}>Яаралтай тусламж</T><T v="caption" c={color.text}>Хордлого, осол, амьсгаадах үед шууд залгаарай.</T></View>
+        <View style={{ flex: 1 }}><T v="smallBold" c={color.red}>Яаралтай тусламж</T><T v="caption" c={color.text}>Хордсон, осолдсон бол шууд залгаарай.</T></View>
         <Pressable accessibilityRole="button" accessibilityLabel="Яаралтай залгах" onPress={() => toast('Жишээ эмнэлэг тул залгахгүй. Танил малын эмчийнхээ дугаарыг бэлэн байлгаарай.')} style={s.call}><Icon name="phone" tint={color.red} /></Pressable>
       </Row>
       <RadiusSheet open={sheet} onClose={() => setSheet(false)} />

@@ -18,7 +18,7 @@ export default function Symptom() {
   const [photo, setPhoto] = useState('');
   const [duration, setDuration] = useState('Өнөөдөр');
   const [water, setWater] = useState('Тийм');
-  if (!pet) return <Screen tab="health" title="Шинж тэмдэг шалгах"><Empty icon="heart-pulse" title="Эхлээд амьтнаа бүртгэнэ үү" text="Нас, харшлыг нь харгалзан зөвлөнө."><Button label="Амьтан бүртгэх" icon="plus" onPress={() => router.push('/pet-form')} /></Empty></Screen>;
+  if (!pet) return <Screen title="Бие нь муу байна"><Empty icon="heart-pulse" title="Эхлээд амьтнаа бүртгэнэ үү" text="Нас, харшлыг нь харгалзан зөвлөнө."><Button label="Амьтан бүртгэх" icon="plus" onPress={() => router.push('/pet-form')} /></Empty></Screen>;
 
   function analyse() {
     if (!chosen.length && !note.trim()) return toast('Ядаж нэг шинж тэмдэг сонгоно уу.');
@@ -26,23 +26,23 @@ export default function Symptom() {
     router.push('/result');
   }
   return (
-    <Screen tab="health" title="Шинж тэмдэг шалгах" sub={`${pet.name} · ажиглагдсан бүхнийг сонгоно уу`}>
-      <Card title="Юу ажиглагдсан бэ?"><Chips options={SYMPTOMS} value={chosen} onChange={(s) => setChosen((c) => toggle(c, s))} /></Card>
+    <Screen title="Бие нь муу байна" sub={pet.name}>
+      <Card title="Юу болоод байна вэ?"><Chips options={SYMPTOMS} value={chosen} onChange={(s) => setChosen((c) => toggle(c, s))} /></Card>
       <Card>
-        <Field label="Нэмэлт тайлбар"><Input ref={input} icon="file-text" value={note} onChangeText={setNote} placeholder="2 удаа бөөлжсөн" /></Field>
+        <Field label="Өөр юу анзаарсан бэ?"><Input ref={input} icon="file-text" value={note} onChangeText={setNote} placeholder="2 удаа бөөлжсөн" /></Field>
         <Row>
           <Button label="Дуугаар" icon="mic" kind="soft" style={{ flex: 1 }} onPress={() => { input.current?.focus(); toast('Гарны микрофон дээр дарж ярихад бичвэр болно.'); }} />
           <Button label="Зураг" icon="camera" kind="soft" style={{ flex: 1 }} onPress={() => pickPhoto('library').then((p) => p && setPhoto(p), (e: Error) => toast(e.message))} />
         </Row>
-        {photo ? <Row><Photo src={photo} style={{ width: 72, height: 72, borderRadius: 12 }} /><T v="caption" style={{ flex: 1 }}>Эмчид үзүүлэхэд зориулав. AI зургийг хараахан шинжилдэггүй.</T></Row> : null}
+        {photo ? <Row><Photo src={photo} style={{ width: 72, height: 72, borderRadius: 12 }} /><T v="caption" style={{ flex: 1 }}>Эмчид үзүүлэхэд хэрэг болно.</T></Row> : null}
       </Card>
       <Card title="Хэр удаж байна вэ?">
         <Chips options={['Өнөөдөр', '1–2 хоног', '3+ хоног']} value={duration} onChange={setDuration} />
         <T v="h2">Ус ууж байна уу?</T>
         <Chips options={['Тийм', 'Бага', 'Үгүй']} value={water} onChange={setWater} />
       </Card>
-      <Note icon="triangle-alert" tone="red">Амьсгаадах, таталт, хүчтэй цус алдалт илэрвэл хүлээлгүй яаралтай эмнэлэгт хүргээрэй.</Note>
-      <Button label="AI-аар шинжлүүлэх" icon="sparkles" onPress={analyse} />
+      <Note icon="triangle-alert" tone="red">Амьсгаадаж, татаж, их цус алдаж байвал шууд эмнэлэгт хүргээрэй.</Note>
+      <Button label="Зөвлөгөө авах" icon="arrow-right" onPress={analyse} />
     </Screen>
   );
 }

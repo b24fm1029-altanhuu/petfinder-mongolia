@@ -32,7 +32,7 @@ export function timeAgo(iso: string) {
 export function daysLeft(iso: string) {
   const n = Math.ceil((new Date(iso).getTime() - Date.now()) / DAY);
   if (n < 0) return 'хугацаа хэтэрсэн';
-  return n === 0 ? 'өнөөдөр' : `${n} хоногийн дараа`;
+  return n === 0 ? 'өнөөдөр' : n > 60 ? `${Math.round(n / 30.4)} сарын дараа` : `${n} хоногийн дараа`;
 }
 
 export function formatKm(km: number) {
@@ -49,9 +49,9 @@ export function ageOf(born: string) {
 }
 export const ageYears = (pet: Pet) => (Date.now() - new Date(pet.born).getTime()) / (365.25 * DAY);
 
-export const titleOf = (r: Report) => r.name || 'Нэр тодорхойгүй';
+export const titleOf = (r: Report) => r.name || r.breed || speciesName[r.species];
 export const subtitleOf = (r: Report) =>
-  [r.breed || speciesName[r.species], r.color.toLowerCase()].filter(Boolean).join(' · ');
+  [r.name ? r.breed || speciesName[r.species] : r.breed ? speciesName[r.species] : '', r.color].filter(Boolean).join(', ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 const BACK = /[аоуыёя]/i;
 const CYRILLIC_END = /[а-яөүё]$/i;

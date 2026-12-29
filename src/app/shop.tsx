@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Pack, SponsorCard } from '../components/pieces';
+import { Pack } from '../components/pieces';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, Empty, Icon, ItemRow, Note, Row, SearchBar, Sheet, T, TextLink, toast } from '../components/ui';
 import { products, shops, type Category, type Product } from '../data/samples';
@@ -33,11 +33,10 @@ export default function Shop() {
   const list = products.filter((p) => (cat === 'all' || p.category === cat) && (!shop || p.shop === shop) && `${p.name} ${p.main} ${shopName(p)}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => (sort === 'cheap' ? a.sizes[0]!.price - b.sizes[0]!.price : bad(a) - bad(b)));
   return (
-    <Screen tab="none" title="Дэлгүүр" sub="3 түнш дэлгүүрийн бараа нэг дор" action={{ icon: 'shopping-cart', label: 'Сагс', dot: cart.length > 0, onPress: () => router.push('/cart') }}>
-      <SearchBar value={q} onChange={setQ} placeholder="Хоол, элс, хэрэгсэл хайх" onFilter={() => setSheet(true)} />
+    <Screen tab="more" title="Дэлгүүр" sample action={{ icon: 'shopping-cart', label: 'Сагс', dot: cart.length > 0, onPress: () => router.push('/cart') }}>
+      <SearchBar value={q} onChange={setQ} placeholder="Бараа хайх" onFilter={() => setSheet(true)} />
       <Chips options={CATS} value={cat} onChange={setCat} />
-      <SponsorCard to={null} />
-      {pet?.allergy ? <Note icon="sparkles">{pet.allergy === 'Тахиа' ? `${pet.name} тахианд харшилтай. Тахиагүй хоолыг эхэнд гаргалаа.` : `${pet.name}: ${pet.allergy.toLowerCase()} харшилтай. Найрлагыг нь шалгаарай.`}</Note> : null}
+      {pet?.allergy ? <Note icon="triangle-alert">{pet.allergy === 'Тахиа' ? `${pet.name} тахианд харшилтай. Тахиагүй хоолыг эхэнд гаргалаа.` : `${pet.name}: ${pet.allergy.toLowerCase()} харшилтай. Найрлагыг нь шалгаарай.`}</Note> : null}
       {shop ? <Note icon="store" right={<TextLink label="Бүгд" onPress={() => setShop('')} />}>{shops.find((s) => s.id === shop)?.name}</Note> : null}
       {list.length ? (
         <View style={s.grid}>
@@ -57,14 +56,13 @@ export default function Shop() {
           ))}
         </View>
       ) : <Empty icon="store" title="Бараа олдсонгүй" text="Хайлт, ангиллаа өөрчлөөд үзээрэй." />}
-      <Card title="Түнш дэлгүүрүүд">
-        {shops.map((x) => <ItemRow key={x.id} icon="store" title={x.name} text={`Шалгасан · Хүргэлт ${formatMoney(x.fee)}`} on={shop === x.id} onPress={() => { setShop(x.id); setCat('all'); toast(`${x.name}: барааг шүүлээ.`); }} />)}
-        <ItemRow icon="award" title="Дэлгүүрээ холбох" text="Түнш эсвэл ивээн тэтгэгч болох" onPress={() => router.push('/sponsor')} />
-        <T v="caption">Дэлгүүр, бараа, үнэ нь жишээ.</T>
+      <Card title="Дэлгүүрүүд">
+        {shops.map((x) => <ItemRow key={x.id} icon="store" title={x.name} text={`Хүргэлт ${formatMoney(x.fee)}`} on={shop === x.id} onPress={() => { setShop(x.id); setCat('all'); toast(`${x.name}: барааг шүүлээ.`); }} />)}
+        <ItemRow icon="award" title="Дэлгүүрээ холбох" text="Байгууллагад зориулсан" onPress={() => router.push('/sponsor')} />
       </Card>
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Эрэмбэлэх">
         <Chips options={[['', pet ? `${dative(pet.name)} тохирох нь` : 'Санал болгох'], ['cheap', 'Хямд нь эхэнд']] as const} value={sort} onChange={setSort} />
-        <Button label="Болсон" icon="check" onPress={() => setSheet(false)} />
+        <Button label="Харах" icon="check" onPress={() => setSheet(false)} />
       </Sheet>
     </Screen>
   );

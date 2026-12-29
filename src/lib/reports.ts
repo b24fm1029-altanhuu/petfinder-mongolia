@@ -112,7 +112,7 @@ async function request(path: string, init?: RequestInit) {
 
 const remote = {
   async list(q: NearbyQuery) {
-    // API зөвхөн төөрсөн амьтны зартай. «Олдсон» шүүлтүүр эзэндээ очсоныг нь харуулна.
+    // API зөвхөн алга болсон амьтны зартай. «Олдсон» шүүлтүүр эзэндээ очсоныг нь харуулна.
     const params = [
       `lat=${q.latitude}`, `lng=${q.longitude}`, `radiusKm=${q.radiusKm}`, `status=${q.kind ?? 'lost'}`,
       ...(q.species ? [`species=${q.species}`] : []),

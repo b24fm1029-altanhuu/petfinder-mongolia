@@ -17,19 +17,19 @@ export function Icon({ name, size = 20, tint = color.brand, stroke = 2 }: { name
 }
 
 const variants = StyleSheet.create({
-  display: { fontFamily: font.heading, fontSize: 32, lineHeight: 40, letterSpacing: -0.5, color: color.text },
-  h1: { fontFamily: font.heading, fontSize: 24, lineHeight: 31, letterSpacing: -0.24, color: color.text },
-  h2: { fontFamily: font.heading, fontSize: 20, lineHeight: 27, letterSpacing: -0.1, color: color.text },
-  body: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: color.text },
-  bold: { fontFamily: font.semi, fontSize: 16, lineHeight: 24, color: color.text },
-  small: { fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: color.muted },
-  smallBold: { fontFamily: font.semi, fontSize: 14, lineHeight: 20, color: color.text },
-  caption: { fontFamily: font.regular, fontSize: 12, lineHeight: 17, color: color.muted },
-  captionBold: { fontFamily: font.semi, fontSize: 12, lineHeight: 17, color: color.text },
+  display: { fontFamily: font.heading, fontSize: 32, lineHeight: 40, color: color.text },
+  h1: { fontFamily: font.heading, fontSize: 26, lineHeight: 34, color: color.text },
+  h2: { fontFamily: font.heading, fontSize: 21, lineHeight: 29, color: color.text },
+  body: { fontFamily: font.regular, fontSize: 17, lineHeight: 26, color: color.text },
+  bold: { fontFamily: font.semi, fontSize: 17, lineHeight: 25, color: color.text },
+  small: { fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: color.muted },
+  smallBold: { fontFamily: font.semi, fontSize: 16, lineHeight: 23, color: color.text },
+  caption: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, color: color.muted },
+  captionBold: { fontFamily: font.semi, fontSize: 14, lineHeight: 20, color: color.text },
 });
 
 export function T({ v = 'body', c, style, ...rest }: TextProps & { v?: keyof typeof variants; c?: string; style?: StyleProp<TextStyle> }) {
-  return <Text {...rest} style={[variants[v], c ? { color: c } : null, style]} />;
+  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[variants[v], c ? { color: c } : null, style]} />;
 }
 
 /** Хэмжээг View өгнө: аппад суулгасан зураг өөрийн өндрөө авч, хэт томордог. */
@@ -37,7 +37,7 @@ export function Photo({ src, style, label, close }: { src: string; style: StyleP
   const [zoom, x, y] = (close && CLOSE_UP[src]) || [1, 0, 0];
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: color.mint }, style]}>
-      <Image source={photoSource(src)} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, marginLeft: `${-x * 100}%`, marginTop: `${-y * 100}%` }} resizeMode="cover" accessibilityLabel={label} />
+      {src ? <Image source={photoSource(src)} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%`, marginLeft: `${-x * 100}%`, marginTop: `${-y * 100}%` }} resizeMode="cover" accessibilityLabel={label} /> : <View style={[s.center, { flex: 1 }]}><Icon name="paw-print" size={28} tint={color.green} /></View>}
     </View>
   );
 }
@@ -79,16 +79,20 @@ export function IconBox({ name, tone = 'mint', size = 44 }: { name: IconName; to
 export function ItemRow({ icon, tone, title, text, onPress, right, plain, on }: {
   icon: IconName; tone?: Tone; title: string; text?: string; onPress?: () => void; right?: ReactNode; plain?: boolean; on?: boolean;
 }) {
-  return (
-    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress}
-      style={({ pressed }) => [s.item, plain && s.itemPlain, (pressed || on) && { borderColor: color.brand }]}>
+  const body = (
+    <>
       <IconBox name={icon} tone={tone} />
       <View style={{ flex: 1, gap: 2 }}>
-        <T v="smallBold">{title}</T>
+        <T v="bold">{title}</T>
         {text ? <T v="caption">{text}</T> : null}
       </View>
       {right ?? (onPress ? <Icon name="chevron-right" tint={color.muted} /> : null)}
-    </Pressable>
+    </>
+  );
+  // Дарагдахгүй мөр энгийн View байна. Эс бөгөөс доторх товч нь дэлгэц уншигчид харагдахгүй.
+  if (!onPress) return <View style={[s.item, plain && s.itemPlain, on && { borderColor: color.brand }]}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.item, plain && s.itemPlain, (pressed || on) && { borderColor: color.brand }]}>{body}</Pressable>
   );
 }
 
@@ -146,6 +150,19 @@ export function Chips<V extends string>({ options, value, onChange }: { options:
         const [key, label] = typeof o === 'string' ? [o, o] : o;
         return <Chip key={key} label={label} on={Array.isArray(value) ? value.includes(key) : value === key} onPress={() => onChange(key)} />;
       })}
+    </View>
+  );
+}
+
+/** Хоёр талтай сэлгүүр. */
+export function Segments<V extends string>({ options, value, onChange }: { options: readonly (readonly [V, string])[]; value: V; onChange: (v: V) => void }) {
+  return (
+    <View style={s.segments}>
+      {options.map(([key, label]) => (
+        <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: value === key }} onPress={() => onChange(key)} style={[s.segment, value === key && { backgroundColor: color.brand }]}>
+          <T v="bold" c={value === key ? color.inverse : color.text}>{label}</T>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -221,7 +238,7 @@ export function Banner({ title, text, icon, action, right }: { title: string; te
   return (
     <View style={s.banner}>
       <Row style={{ gap: 16 }}>
-        <View style={{ width: 112, alignItems: 'center' }}><Icon name={icon} size={30} tint={color.inverse} /></View>
+        <View style={{ width: 40, alignItems: 'center' }}><Icon name={icon} size={30} tint={color.inverse} /></View>
         <View style={{ flex: 1, gap: 4 }}>
           <T v="h2" c={color.inverse}>{title}</T>
           <T v="small" c={color.onBrand}>{text}</T>
@@ -249,7 +266,7 @@ export function Input({ icon, bad, right, style, ...rest }: TextInputProps & { i
   return (
     <View style={[s.input, focus && { borderColor: color.brand, borderWidth: 2, paddingHorizontal: 15 }, bad && { borderColor: color.red }]}>
       {icon ? <Icon name={icon} tint={color.muted} /> : null}
-      <TextInput placeholderTextColor="#7C8781" {...rest}
+      <TextInput placeholderTextColor="#76817B" {...rest}
         onFocus={(e) => { setFocus(true); rest.onFocus?.(e); }} onBlur={(e) => { setFocus(false); rest.onBlur?.(e); }}
         style={[s.inputText, rest.multiline && { minHeight: 84, paddingTop: 14, textAlignVertical: 'top' }, style]} />
       {right}
@@ -290,7 +307,7 @@ export function SearchBar({ value, onChange, placeholder, onFilter }: { value: s
     <View style={[s.input, { paddingRight: 8 }]}>
       <Icon name="search" tint={color.muted} />
       <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={placeholder}
-        returnKeyType="search" style={[s.inputText, { fontSize: 14 }]} />
+        returnKeyType="search" style={s.inputText} />
       <Pressable accessibilityRole="button" accessibilityLabel="Шүүлтүүр" onPress={onFilter} hitSlop={6} style={[s.center, s.filter]}>
         <Icon name="sliders-horizontal" size={18} />
       </Pressable>
@@ -347,27 +364,29 @@ const s = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 14, padding: 20, gap: 16 },
   listItem: { paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderColor: color.line },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderWidth: 1, borderColor: color.line, borderRadius: 10, backgroundColor: color.card },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderWidth: 1, borderColor: color.line, borderRadius: 12, backgroundColor: color.card },
   itemPlain: { padding: 0, borderWidth: 0 },
   stat: { flex: 1, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 12, padding: 16, gap: 8 },
-  button: { minHeight: 52, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 56, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: color.brand },
   orange: { backgroundColor: color.orange },
   soft: { backgroundColor: color.mint },
   plain: { backgroundColor: 'transparent' },
   outline: { backgroundColor: color.card, borderWidth: 1, borderColor: color.line, borderRadius: 14 },
-  iconButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 48, height: 48, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', right: 10, top: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: color.orange },
-  chip: { minHeight: 40, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 46, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: color.line, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center' },
+  segments: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: 14, backgroundColor: color.card, borderWidth: 1, borderColor: color.line },
+  segment: { flex: 1, minHeight: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   toggle: { width: 52, height: 32, borderRadius: 16, padding: 4 },
   knob: { width: 24, height: 24, borderRadius: 12, backgroundColor: color.card },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 10 },
   banner: { backgroundColor: color.brand, borderRadius: 14, padding: 20, gap: 16 },
-  input: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: color.line, borderRadius: 10, backgroundColor: color.card, paddingHorizontal: 16 },
-  inputText: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: font.regular, fontSize: 16, color: color.text, outlineStyle: 'none' } as unknown as TextStyle,
+  input: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: color.line, borderRadius: 10, backgroundColor: color.card, paddingHorizontal: 16 },
+  inputText: { flex: 1, minWidth: 0, minHeight: 48, fontFamily: font.regular, fontSize: 17, color: color.text, outlineStyle: 'none' } as unknown as TextStyle,
   filter: { width: 36, height: 36, borderRadius: 8, backgroundColor: color.mint },
-  option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 8 },
+  option: { minHeight: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 8 },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(16,34,28,0.45)' },
   sheet: { marginTop: 'auto', backgroundColor: color.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, gap: 12, maxHeight: '88%' },
   toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16, borderRadius: 12, backgroundColor: color.text, ...(shadow as object) },

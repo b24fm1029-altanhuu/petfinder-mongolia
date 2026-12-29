@@ -60,16 +60,16 @@ export default function Chat() {
           <Pressable accessibilityRole="button" accessibilityLabel="Илгээх" onPress={() => send(text, photo)} style={[s.tool, { backgroundColor: color.brand }]}><Icon name="send" tint={color.inverse} /></Pressable>
         </Row>
       </View>
-      <T v="caption" style={{ textAlign: 'center' }}>Загварчилсан хариу. Ноцтой шинжид эмчид хандаарай.</T>
+      <T v="caption" style={{ textAlign: 'center' }}>Бэлэн жишээ хариулт. Бодит AI холбогдоогүй.</T>
     </View>
   );
 
   return (
-    <Screen title="PET AI" sub="Таны амьтны ухаалаг туслах" footer={composer} scrollRef={scroll} action={{ icon: 'eraser', label: 'Яриаг цэвэрлэх', onPress: () => { setState({ chat: [] }); toast('Яриаг цэвэрлэлээ.'); } }}>
+    <Screen title="PET AI" footer={composer} scrollRef={scroll} action={{ icon: 'eraser', label: 'Яриаг цэвэрлэх', onPress: () => { setState({ chat: [] }); toast('Яриаг цэвэрлэлээ.'); } }}>
       <PetSelect text={pet ? `${ageOf(pet.born)} · ${pet.weight} кг${pet.allergy ? ` · Харшил: ${pet.allergy.toLowerCase()}` : ''}` : undefined} />
       {chat.length ? null : (
         <Bot>
-          <T v="small" c={color.text}>Сайн байна уу. Хоол, шинж тэмдэг, вакцин, зан үйлийн талаар асуугаарай.</T>
+          <T v="small" c={color.text}>Сайн уу. Амьтныхаа талаар асуугаарай.</T>
           <Follow items={['Ямар хоол тохирох вэ?', 'Хоол идэхгүй байна', 'Вакцин хийлгэх хугацаа болсон уу?']} onPress={follow} />
         </Bot>
       )}

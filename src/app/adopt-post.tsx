@@ -43,11 +43,11 @@ export default function AdoptPost() {
     setState((s) => ({ ads: [ad, ...s.ads], draft: null }));
     addEvent({ icon: 'megaphone', title: f.kind === 'sale' ? 'Зар шалгалтад орлоо' : 'Зар нэмэгдлээ', text: ad.title, to: `/ad/${ad.id}` });
     toast('Зар энэ утсанд хадгалагдлаа.');
-    router.replace(`/vip?id=${ad.id}`);
+    router.replace(`/ad/${ad.id}`);
   }
   return (
-    <Screen tab="find" title="Зар оруулах" sub="Нийтлэх үнэгүй, онцлох нь сонголтоор" action={null}>
-      <PhotosField photos={f.photos} onChange={(photos) => set({ photos })} error={errors.photos} title={`${need}-аас доошгүй зураг оруулах`} text="Тод, гэрэлтэй зураг илүү их анхаарал татна" />
+    <Screen title="Зар оруулах" action={null}>
+      <PhotosField photos={f.photos} onChange={(photos) => set({ photos })} error={errors.photos} title={`${need}-аас доошгүй зураг оруулах`} text="Гэрэлтэй газар авсан зураг" />
       <Card title="Зарын төрөл">
         <Chips options={Object.entries(adKindName) as [AdKind, string][]} value={f.kind} onChange={(kind) => set({ kind })} />
         <Note icon="shield-check" tone="orange">Амьтан зарах бол үржүүлгийн зөвшөөрлийн дугаар шаардана. Шалгасны дараа нийтэлнэ.</Note>
@@ -65,15 +65,13 @@ export default function AdoptPost() {
         {animal && f.kind !== 'sale' ? null : <Field label="Үнэ, ₮" error={errors.price}><Input icon="tag" bad={!!errors.price} keyboardType="number-pad" value={f.price} onChangeText={(price) => set({ price })} placeholder="15000" /></Field>}
         <Field label={f.kind === 'adopt' ? 'Яагаад үрчлүүлж байгаа вэ?' : 'Тайлбар'}><Input icon="file-text" value={f.why} onChangeText={(why) => set({ why })} placeholder={f.kind === 'adopt' ? 'Харшил гарсан тул' : 'Дэлгэрэнгүй бичнэ үү'} /></Field>
       </Card>
-      <Card title="Холбоо, хугацаа">
+      <Card title="Холбоо барих">
         <Field label="Байршил" hint="Яг хаягийг харуулахгүй"><Select title="Байршил" options={DISTRICTS.map((d) => [d.name, `${d.name} дүүрэг`] as const)} value={f.place} onChange={(place) => set({ place })} /></Field>
         <Row><T v="smallBold" style={{ flex: 1 }}>Утасны дугаар нуух</T><Toggle label="Утасны дугаар нуух" on={f.hide} onChange={(hide) => set({ hide })} /></Row>
-        <Row><T v="smallBold" style={{ flex: 1 }}>Зөвхөн баталгаатай хэрэглэгч</T><Toggle label="Зөвхөн баталгаатай хэрэглэгч" on={f.verified} onChange={(verified) => set({ verified })} /></Row>
-        <Note icon="clock">14 хоног тутам сануулна. Хариу өгөхгүй бол зар автоматаар хаагдана.</Note>
       </Card>
-      <Button label="Зар нийтлэх" icon="send" onPress={submit} />
-      <Button label="Ноорог хадгалах" kind="soft" onPress={() => { setState({ draft: f }); toast('Ноорог хадгалагдлаа.'); }} />
-      <T v="caption">Зарын сервер холбогдоогүй тул зар зөвхөн таны утсанд харагдана.</T>
+      <Button label="Зар хадгалах" icon="send" onPress={submit} />
+      <Button label="Дараа үргэлжлүүлэх" kind="soft" onPress={() => { setState({ draft: f }); toast('Ноорог хадгалагдлаа.'); }} />
+      <T v="caption">Зар одоохондоо зөвхөн таны утсанд харагдана.</T>
     </Screen>
   );
 }

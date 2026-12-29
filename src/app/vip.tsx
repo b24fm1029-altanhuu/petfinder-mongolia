@@ -23,7 +23,7 @@ export default function Vip() {
     leave();
   }
   return (
-    <Screen tab="find" title="Зараа онцлох" sub="Олон хүнд эхэнд нь харагдана" action={null}>
+    <Screen title="Зараа онцлох" sub="Олон хүнд эхэнд нь харагдана" action={null}>
       <Card title="Байршуулах төрөл">
         {boosts.map((b) => (
           <ItemRow key={b.key} icon={b.icon} title={`${b.name} · ${formatMoney(b.price)}`} text={b.text} on={key === b.key} onPress={() => setKey(b.key)}

@@ -13,7 +13,7 @@ export const color = {
   orangeSoft: '#FAF1E2',
   orangeText: '#7A5216',
   text: '#202824',
-  muted: '#5D6963',
+  muted: '#46524C',
   inverse: '#FFFFFF',
   onBrand: '#C5D3CB',
   red: '#A93226',
@@ -27,7 +27,7 @@ export const font = {
   heading: 'Manrope_700Bold',
 };
 
-export const NAV_HEIGHT = 72;
+export const NAV_HEIGHT = 76;
 
 export const shadow = Platform.select({
   web: { boxShadow: '0 8px 24px rgba(20,61,51,0.10)' },

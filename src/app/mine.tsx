@@ -16,15 +16,15 @@ export default function Mine() {
   const [error, setError] = useState('');
   useFocusEffect(useCallback(() => { listMine().then((r) => { setReports(r); setError(''); }, (e: Error) => { setReports([]); setError(e.message); }); }, []));
   return (
-    <Screen tab="find" title="Миний зарууд" sub="Энэ утаснаас оруулсан" action={null}>
+    <Screen tab="more" title="Миний зарууд" action={null}>
       {error ? <Note icon="circle-alert" tone="red">{error}</Note> : null}
       {!reports ? <Loading /> : !reports.length && !ads.length && !error ? (
-        <Empty icon="flag" title="Зар оруулаагүй байна" text="Төөрсөн, олдсон амьтан мэдээлэх эсвэл үрчлүүлэх зар оруулаарай.">
-          <Button label="Төөрсөн амьтан мэдээлэх" icon="flag" onPress={() => router.push('/report?kind=lost')} />
+        <Empty icon="flag" title="Зар оруулаагүй байна" text="Таны оруулсан зар энд харагдана.">
+          <Button label="Алга болсон зар оруулах" icon="flag" onPress={() => router.push('/report?kind=lost')} />
         </Empty>
       ) : null}
-      {reports?.length ? <SectionTitle title="Төөрсөн, олдсон" /> : null}
-      {reports?.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />)}
+      {reports?.length ? <SectionTitle title="Алга болсон, олдсон" /> : null}
+      {reports?.map((r) => <ReportRow key={r.id} badge report={r} onPress={() => router.push(`/pet/${r.id}`)} />)}
       {ads.length ? <SectionTitle title="Бусад зар" /> : null}
       {ads.map((a) => <ItemRow key={a.id} icon="megaphone" title={a.title} text={`${adBadge(a)} · ${formatMoney(a.price)}`} onPress={() => router.push(`/ad/${a.id}`)} />)}
     </Screen>

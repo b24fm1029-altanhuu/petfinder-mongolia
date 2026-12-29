@@ -8,7 +8,7 @@ import { color } from '../theme';
 type State = 'ok' | 'wait' | 'fake' | 'no';
 const LABEL: Record<State, [string, Tone]> = { ok: ['Баталсан', 'mint'], wait: ['Хүлээгдэж буй', 'orange'], fake: ['Хуурамч байж болзошгүй', 'red'], no: ['Татгалзсан', 'red'] };
 const start: { id: string; photo: string; name: string; text: string; state: State }[] = [
-  { id: '1', photo: 'shi', name: 'Балт', text: 'Төөрсөн · Зайсан', state: 'ok' },
+  { id: '1', photo: 'shi', name: 'Балт', text: 'Алга болсон · Зайсан', state: 'ok' },
   { id: '2', photo: 'bri', name: 'Саарал муур', text: 'Олдсон · 13-р хороолол', state: 'wait' },
   { id: '3', photo: 'pug', name: 'Нэргүй зар', text: 'Зураг давхардсан', state: 'fake' },
 ];
@@ -20,7 +20,7 @@ export default function Admin() {
   const [chosen, setChosen] = useState('2');
   const decide = (state: State) => { setRows((r) => r.map((x) => (x.id === chosen ? { ...x, state } : x))); toast(state === 'ok' ? 'Баталлаа. Жишээ өгөгдөл.' : 'Татгалзлаа. Жишээ өгөгдөл.'); };
   return (
-    <Screen tab="none" title="Админ самбар" sub="Жишээ өгөгдөл">
+    <Screen tab="more" title="Админ самбар" sample>
       <Row style={{ alignItems: 'stretch' }}><StatTile icon="users" value="1 240" label="Хэрэглэгч" /><StatTile icon="paw-print" value="1 860" label="Бүртгэлтэй амьтан" /></Row>
       <Row style={{ alignItems: 'stretch', marginTop: -8 }}><StatTile icon="flag" value="24" label="Идэвхтэй зар" /><StatTile icon="triangle-alert" value="6" label="Шалгах гомдол" /></Row>
       <Card title="Шалгах зарууд" right={<TextLink label="Бүгд" arrow onPress={() => router.dismissTo('/find')} />}>
@@ -37,7 +37,7 @@ export default function Admin() {
         <Row><Button label="Батлах" icon="check" style={{ flex: 1 }} onPress={() => decide('ok')} /><Button label="Татгалзах" icon="x" kind="plain" style={{ flex: 1 }} onPress={() => decide('no')} /></Row>
       </Card>
       <Card title="Зарын төрөл">
-        {([['Төөрсөн', 58, color.orange], ['Олдсон', 45, color.green], ['Үрчлүүлэх', 71, color.brand]] as const).map(([name, n, tint]) => (
+        {([['Алга болсон', 58, color.orange], ['Олдсон', 45, color.green], ['Үрчлүүлэх', 71, color.brand]] as const).map(([name, n, tint]) => (
           <Row key={name}><T v="caption" style={{ width: 76 }}>{name}</T><View style={{ flex: 1, height: 16, borderRadius: 4, backgroundColor: color.page }}><View style={{ width: `${n}%`, height: 16, borderRadius: 4, backgroundColor: tint }} /></View></Row>
         ))}
         <T v="caption">Харьцуулсан жишээ тоо</T>

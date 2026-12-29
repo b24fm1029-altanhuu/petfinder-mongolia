@@ -17,13 +17,13 @@ export default function ProductScreen() {
   const { cart, user } = useStore();
   const p = products.find((x) => x.id === id);
   const [size, setSize] = useState(p?.sizes[0]?.label ?? '');
-  if (!p) return <Screen tab="none" title="Бүтээгдэхүүн"><Empty icon="store" title="Бараа олдсонгүй" text="Дэлгүүр рүү буцна уу." /></Screen>;
+  if (!p) return <Screen tab="more" title="Бүтээгдэхүүн"><Empty icon="store" title="Бараа олдсонгүй" text="Дэлгүүр рүү буцна уу." /></Screen>;
   const price = p.sizes.find((x) => x.label === size)!.price;
   const eaten = p.category === 'dogfood' || p.category === 'catfood' || p.category === 'treat';
   const wrong = pet && ((p.category === 'dogfood' && pet.species === 'cat') || (p.category === 'catfood' && pet.species === 'dog'));
   const allergic = pet?.allergy && p.allergens.includes(pet.allergy);
   return (
-    <Screen tab="none" title="Бүтээгдэхүүн" sub={p.name} action={{ icon: 'shopping-cart', label: 'Сагс', dot: cart.length > 0, onPress: () => router.push('/cart') }}>
+    <Screen tab="more" title={p.name} sample action={{ icon: 'shopping-cart', label: 'Сагс', dot: cart.length > 0, onPress: () => router.push('/cart') }}>
       <View style={{ height: 300, borderRadius: 14, backgroundColor: color.mint, alignItems: 'center', justifyContent: 'center' }}><Pack photo={p.photo} tint={p.tint} scale={2.1} /></View>
       <Card>
         <Row><T v="h1" c={color.brand} style={{ flex: 1 }}>{formatMoney(price)}</T><Icon name="badge-check" size={18} /><T v="smallBold">{shopName(p)}</T></Row>
@@ -34,7 +34,7 @@ export default function ProductScreen() {
               : <Note icon="circle-check">{dative(pet.name)} тохирно.{pet.allergy ? ` ${pet.allergy} ороогүй.` : ''}</Note>
         ) : null}
       </Card>
-      <Card title="Савлагаан дээрх мэдээлэл">
+      <Card title="Мэдээлэл">
         {[[eaten ? 'Үндсэн орц' : 'Материал', p.main], ...p.facts].map(([k, v]) => <Row key={k}><T v="small">{k}</T><T v="smallBold" style={{ flex: 1, textAlign: 'right' }}>{v}</T></Row>)}
         {eaten ? <T v="caption">Хэмжээг савлагааны зааврын дагуу өгнө. Эмчилгээний хоолыг малын эмчийн зөвлөгөөгөөр сонгоно.</T> : null}
       </Card>
@@ -43,8 +43,7 @@ export default function ProductScreen() {
         <ItemRow icon="shield-check" title="Буцаах нөхцөл" text="Задлаагүй бол 7 хоногт" onPress={() => toast('Задлаагүй барааг 7 хоногт буцаана. Жишээ нөхцөл.')} />
       </Card>
       <Button label="Сагсанд нэмэх" icon="shopping-cart" onPress={() => addToCart(p, size)} />
-      <Button label="PET AI-аас асуух" icon="sparkles" kind="soft" onPress={() => router.push({ pathname: '/chat', params: { q: 'Ямар хоол тохирох вэ?' } })} />
-      <T v="caption">Жишээ бараа, жишээ үнэ.</T>
+      <Button label="Асуулт асуух" icon="message-circle" kind="soft" onPress={() => router.push({ pathname: '/chat', params: { q: 'Ямар хоол тохирох вэ?' } })} />
     </Screen>
   );
 }

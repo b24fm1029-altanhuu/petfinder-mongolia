@@ -29,31 +29,32 @@ export default function MatchScreen() {
     })().catch((e: Error) => { setError(e.message); setReport(null); });
   }, [id]);
 
-  if (!report) return <Screen tab="find" title="AI тохирол">{report === undefined ? <Loading /> : <Empty icon="circle-alert" title="Зар олдсонгүй" text={error || 'Энэ зар устсан байна.'} />}</Screen>;
+  if (!report) return <Screen tab="find" title="Төстэй амьтад">{report === undefined ? <Loading /> : <Empty icon="circle-alert" title="Зар олдсонгүй" text={error || 'Энэ зар устсан байна.'} />}</Screen>;
 
   const matches = findMatches(report, others, rejected);
   const top = matches.find((m) => m.report.id === first) ?? matches[0];
   const lost = report.kind === 'lost';
+  const contact = top?.report;
 
   return (
-    <Screen tab="find" title="AI тохирол" sub={matches.length ? `${matches.length} боломжит тохирол олдлоо` : 'Одоогоор тохирол алга'}>
+    <Screen tab="find" title="Төстэй амьтад">
       {top ? (
         <>
           <View style={s.hero}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Side photo={report.photo} label={report.mine ? 'Таны зураг' : titleOf(report)} />
-              <Icon name="sparkles" tint={color.inverse} />
-              <Side photo={top.report.photo} label={lost ? 'Олдсон амьтан' : 'Төөрсөн амьтан'} right onPress={() => router.push(`/pet/${top.report.id}`)} />
+              <Icon name="arrow-right" tint={color.inverse} />
+              <Side photo={top.report.photo} label={lost ? 'Олдсон амьтан' : 'Алга болсон амьтан'} right onPress={() => router.push(`/pet/${top.report.id}`)} />
             </Row>
-            <T v="h2" c={color.inverse}>{top.percent >= 85 ? 'Өндөр магадлалтай тохирол' : top.percent >= 65 ? 'Төстэй байж болзошгүй' : 'Бага зэрэг төстэй'}</T>
-            <T v="small" c={color.onBrand}>Эцсийн шийдвэрийг та өөрөө гаргана. Уулзахаасаа өмнө нэмэлт зураг асуугаарай.</T>
+            <T v="h2" c={color.inverse}>{top.percent >= 85 ? 'Маш төстэй' : top.percent >= 65 ? 'Төстэй' : 'Бага зэрэг төстэй'}</T>
+            <T v="small" c={color.onBrand}>Зургийг нь сайтар харьцуулаарай.</T>
           </View>
           <Card>
             <Row style={{ gap: 12 }}>
               <View style={s.ring}><T v="smallBold" c={color.brand}>{top.percent}%</T></View>
               <View style={{ flex: 1 }}>
-                <T v="h2">Яагаад тохирсон бэ?</T>
-                <T v="caption">{top.sample ? 'Жишээ үнэлгээ' : 'Бичсэн мэдээллээр тооцсон. Зураг танихгүй.'}</T>
+                <T v="h2">Юугаараа төстэй вэ?</T>
+                <T v="caption">{top.sample ? 'Жишээ үнэлгээ' : 'Бичсэн мэдээллээр тооцсон'}</T>
               </View>
             </Row>
             {top.factors.map(([label, n]) => (
@@ -63,24 +64,24 @@ export default function MatchScreen() {
               </View>
             ))}
             <Button label="Холбогдох" icon="message-circle" onPress={() => setSheet('contact')} />
-            <Button label="Энэ биш байна" icon="x" kind="plain" onPress={() => setSheet('reject')} />
+            <Button label="Энэ биш" icon="x" kind="plain" onPress={() => setSheet('reject')} />
           </Card>
-          {matches.length > 1 ? <SectionTitle title="Бусад боломжит" /> : null}
-          {matches.filter((m) => m !== top).map((m) => <ReportRow key={m.report.id} report={m.report} line={`Тохирол ${m.percent}%`} onPress={() => setFirst(m.report.id)} />)}
+          {matches.length > 1 ? <SectionTitle title="Бусад" /> : null}
+          {matches.filter((m) => m !== top).map((m) => <ReportRow key={m.report.id} report={m.report} line={`${m.percent}% төстэй`} onPress={() => setFirst(m.report.id)} />)}
         </>
       ) : (
-        <Empty icon="sparkles" title="Одоогоор төстэй зар алга" text="Зар тань хадгалагдсан. Ойролцоох заруудыг өөрөө бас шалгаарай.">
+        <Empty icon="search" title="Одоогоор төстэй зар алга" text="Олдсон амьтдын жагсаалтыг өөрөө бас хараарай.">
           <Button label="Зарууд харах" icon="search" kind="soft" onPress={() => router.dismissTo('/find')} />
         </Empty>
       )}
-      <Note icon="bell" right={<Toggle label="Тохирол мэдэгдэх" on={settings.match} onChange={(match) => setState((st) => ({ settings: { ...st.settings, match } }))} />}>
-        Шинэ тохирол гарвал апп дотор мэдэгдэнэ.
+      <Note icon="bell" right={<Toggle label="Мэдэгдэл" on={settings.match} onChange={(match) => setState((st) => ({ settings: { ...st.settings, match } }))} />}>
+        Шинэ төстэй зар гарвал мэдэгдэх
       </Note>
       {report.mine ? <Button label="Зараа харах" icon="eye" kind="soft" onPress={() => router.push(`/pet/${id}`)} /> : null}
 
       <ContactSheet open={sheet === 'contact'} onClose={() => setSheet('')} who="Холбогдох" />
       <Sheet open={sheet === 'reject'} onClose={() => setSheet('')} title="Энэ амьтан биш үү?">
-        <T v="small">Энэ тохирлыг дахин харуулахгүй.</T>
+        <T v="small">Дахин харуулахгүй.</T>
         <Button label="Тийм, биш байна" onPress={() => { if (top) setState((st) => ({ rejected: [...st.rejected, pairKey(id, top.report.id)] })); setSheet(''); }} />
         <Button label="Болих" kind="plain" onPress={() => setSheet('')} />
       </Sheet>

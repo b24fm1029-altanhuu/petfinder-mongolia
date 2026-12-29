@@ -17,10 +17,10 @@ export default function AdDetail() {
   const { ads, saved } = useStore();
   const ad = [...ads, ...sampleAds].find((a) => a.id === id);
   const [shown, setShown] = useState(0);
-  if (!ad) return <Screen tab="find" title="Зар"><Empty icon="megaphone" title="Зар олдсонгүй" text="Устсан байж магадгүй." /></Screen>;
+  if (!ad) return <Screen tab="more" title="Зар"><Empty icon="megaphone" title="Зар олдсонгүй" text="Устсан байж магадгүй." /></Screen>;
   const photos = ad.photos ?? [ad.photo];
   return (
-    <Screen tab="find" title={ad.title} sub={`${adKindName[ad.kind]} · ${ad.place}`}
+    <Screen tab="more" title={ad.title} sample={!ad.mine} sub={`${adKindName[ad.kind]} · ${ad.place}`}
       action={{ icon: 'share-2', label: 'Хуваалцах', onPress: () => { Share.share({ message: `${ad.mine ? '' : '[ЖИШЭЭ] '}${ad.title}. ${formatMoney(ad.price)}, ${ad.place}. ${ad.about}` }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); } }}>
       <Photo src={photos[shown] ?? ad.photo} style={{ width: '100%', aspectRatio: 350 / 300, borderRadius: 24 }} label={ad.title} />
       {photos.length > 1 ? (
@@ -28,7 +28,7 @@ export default function AdDetail() {
       ) : null}
       <Card>
         <Row><T v="h1" c={color.brand} style={{ flex: 1 }}>{formatMoney(ad.price)}</T><Badge center label={adBadge(ad)} tone="orange" /></Row>
-        <T c="#5D6963">{ad.about || 'Тайлбар бичээгүй байна.'}</T>
+        <T>{ad.about || 'Тайлбар алга.'}</T>
         <T v="caption">{timeAgo(ad.at)} · {ad.place} дүүрэг</T>
       </Card>
       {ad.pending ? <Note icon="clock" tone="orange">Зөвшөөрлийг шалгасны дараа нийтэлнэ. Шалгах админ хараахан холбогдоогүй.</Note> : null}
@@ -42,7 +42,6 @@ export default function AdDetail() {
           {ad.adoptId ? <Button label="Амьтантай танилцах" icon="heart" onPress={() => router.push(`/adopt/${ad.adoptId}`)} /> : null}
           <ContactButton label="Холбогдох" who="Зар оруулсан хүн" kind={ad.adoptId ? 'soft' : 'primary'} />
           <Button label={saved.includes(id) ? 'Хадгалснаас хасах' : 'Хадгалах'} icon="bookmark" kind="plain" onPress={() => setState((s) => ({ saved: toggle(s.saved, id) }))} />
-          <T v="caption">Зохиомол жишээ зар.</T>
         </>
       )}
     </Screen>

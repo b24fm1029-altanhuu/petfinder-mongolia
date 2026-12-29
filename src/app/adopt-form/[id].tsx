@@ -24,7 +24,7 @@ export default function AdoptForm() {
   const [sitter, setSitter] = useState('');
   const [agreed, setAgreed] = useState<string[]>([]);
   const [done, setDone] = useState(false);
-  if (!a) return <Screen tab="find" title="Үрчлэх хүсэлт"><Empty icon="heart" title="Амьтан олдсонгүй" text="Жагсаалт руу буцна уу." /></Screen>;
+  if (!a) return <Screen title="Үрчлэх хүсэлт"><Empty icon="heart" title="Амьтан олдсонгүй" text="Жагсаалт руу буцна уу." /></Screen>;
 
   const filled = [true, true, who.length > 0, !!past, !!hours.trim(), !!sitter.trim(), agreed.length === 3];
   const percent = Math.round((filled.filter(Boolean).length / filled.length) * 100);
@@ -37,21 +37,21 @@ export default function AdoptForm() {
     setDone(true);
   }
   return (
-    <Screen tab="find" title="Үрчлэх хүсэлт" sub={`${a.name} · ${speciesName[a.species]} · ${a.age}`}
+    <Screen title="Үрчлэх хүсэлт" sub={`${a.name} · ${speciesName[a.species]} · ${a.age}`}
       action={{ icon: 'heart', label: 'Хадгалах', dot: saved.includes(id), onPress: () => { setState((s) => ({ saved: toggle(s.saved, id) })); toast(saved.includes(id) ? 'Хадгалснаас хаслаа.' : 'Хадгаллаа.'); } }}>
       <View style={{ gap: 8 }}>
         <Row><T v="smallBold" style={{ flex: 1 }}>{step}-р алхам, нийт 3</T><T v="smallBold" c={color.brand}>{percent}%</T></Row>
         <View style={{ height: 8, borderRadius: 4, backgroundColor: color.mint }}><View style={{ height: 8, borderRadius: 4, width: `${percent}%`, backgroundColor: color.green }} /></View>
       </View>
-      <Card title="Таны орчин">
-        <Field label="Сууцны төрөл"><Select title="Сууцны төрөл" options={['Орон сууц', 'Хашаа байшин', 'Гэр'].map((x) => [x, x] as const)} value={home} onChange={setHome} /></Field>
-        <Field label="Өмчлөл"><Select title="Өмчлөл" options={['Өөрийн байр', 'Түрээсийн байр'].map((x) => [x, x] as const)} value={owns} onChange={setOwns} /></Field>
+      <Card title="Танай гэр">
+        <Field label="Хаана амьдардаг вэ?"><Select title="Хаана амьдардаг вэ?" options={['Орон сууц', 'Хашаа байшин', 'Гэр'].map((x) => [x, x] as const)} value={home} onChange={setHome} /></Field>
+        <Field label="Өөрийн байр уу?"><Select title="Өөрийн байр уу?" options={['Өөрийн байр', 'Түрээсийн байр'].map((x) => [x, x] as const)} value={owns} onChange={setOwns} /></Field>
         <Field label="Гэрт хэн байдаг вэ?"><Chips options={['Бага насны хүүхэд', 'Өөр муур', 'Нохой', 'Насанд хүрэгчид']} value={who} onChange={(x) => setWho((w) => toggle(w, x))} /></Field>
         <Field label="Амьтан тэжээж байсан уу?"><Chips options={['Анх удаа', '1–3 жил', '3 жилээс дээш']} value={past} onChange={setPast} /></Field>
       </Card>
       <Card title="Өдөр тутам">
         <Field label="Өдөрт хэдэн цаг ганцаараа үлдэх вэ?"><Input icon="clock" value={hours} onChangeText={setHours} placeholder="5 цаг" /></Field>
-        <Field label="Аялахад хэн харах вэ?"><Input icon="users" value={sitter} onChangeText={setSitter} placeholder="Эгч" /></Field>
+        <Field label="Таныг эзгүйд хэн харах вэ?"><Input icon="users" value={sitter} onChangeText={setSitter} placeholder="Эгч" /></Field>
       </Card>
       <Card title="Амлалт">
         {PROMISES.map((p) => {
@@ -62,7 +62,6 @@ export default function AdoptForm() {
             </Pressable>
           );
         })}
-        <Note icon="message-circle">Хариуцагч таны хариултыг уншаад 3 хоногт хариу өгнө.</Note>
       </Card>
       <Button label="Хүсэлт илгээх" icon="send" onPress={submit} />
       <Button label="Буцах" kind="soft" onPress={goBack} />

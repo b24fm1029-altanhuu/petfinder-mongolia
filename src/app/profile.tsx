@@ -26,7 +26,7 @@ export default function Profile() {
     setEdit(false);
   }
   return (
-    <Screen title="Миний профайл" action={{ icon: 'settings', label: 'Тохиргоо', onPress: () => router.push('/settings') }}>
+    <Screen title="Миний мэдээлэл" action={{ icon: 'settings', label: 'Тохиргоо', onPress: () => router.push('/settings') }}>
       <View style={s.card}>
         <View style={s.avatar}><Icon name="user" size={36} stroke={1.4} /></View>
         <T v="h1">{user.name}</T>
@@ -35,20 +35,19 @@ export default function Profile() {
       </View>
       <Row style={{ alignItems: 'stretch' }}>
         <StatTile icon="paw-print" value={String(pets.length)} label="Амьтан" onPress={() => router.dismissTo('/pets')} />
-        <StatTile icon="flag" value={String(active)} label="Идэвхтэй зар" onPress={() => router.push('/mine')} />
+        <StatTile icon="flag" value={String(active)} label="Зар" onPress={() => router.push('/mine')} />
         <StatTile icon="heart" value={String(saved.length)} label="Хадгалсан" onPress={() => router.push('/adopt')} />
       </Row>
       <SectionTitle title="Миний амьтад" right={<TextLink label="Нэмэх" arrow onPress={() => router.push('/pet-form')} />} />
       {pets.map((p) => <ItemRow key={p.id} icon={p.species} title={p.name} text={`${p.breed || speciesName[p.species]} · ${ageOf(p.born)}`} onPress={() => { setState({ petId: p.id }); router.dismissTo('/pets'); }} />)}
       {pets.length ? null : <T v="small">Бүртгэлтэй амьтан алга.</T>}
       <SectionTitle title="Бүртгэл" />
-      <ItemRow icon="flag" title="Миний зарууд" text={active ? `${active} идэвхтэй` : 'Зар алга'} onPress={() => router.push('/mine')} />
-      <ItemRow icon="phone" title="Утасны дугаар" text={user.phone || 'Нэмээгүй'} onPress={openEdit} />
-      <ItemRow icon="settings" title="Тохиргоо" text="Мэдэгдэл, нууцлал" onPress={() => router.push('/settings')} />
-      <ItemRow icon="layout-dashboard" title="Админ самбар" text="Жишээ өгөгдөл" onPress={() => router.push('/admin')} />
-      <Sheet open={edit} onClose={() => setEdit(false)} title="Профайл засах">
+      <ItemRow icon="flag" title="Миний зарууд" text={active ? `${active} зар` : 'Зар алга'} onPress={() => router.push('/mine')} />
+      <ItemRow icon="phone" title="Утас" text={user.phone || 'Нэмээгүй'} onPress={openEdit} />
+      <ItemRow icon="settings" title="Тохиргоо" text="Сануулга, байршил" onPress={() => router.push('/settings')} />
+      <Sheet open={edit} onClose={() => setEdit(false)} title="Мэдээлэл засах">
         <Field label="Нэр"><Input icon="user" value={form.name} onChangeText={(name) => setForm({ ...form, name })} /></Field>
-        <Field label="Утасны дугаар"><Input icon="phone" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} /></Field>
+        <Field label="Утас"><Input icon="phone" keyboardType="phone-pad" value={form.phone} onChangeText={(phone) => setForm({ ...form, phone })} /></Field>
         <Field label="Дүүрэг"><Chips options={DISTRICTS.map((d) => d.name)} value={form.district} onChange={(district) => setForm({ ...form, district })} /></Field>
         <Button label="Хадгалах" icon="check" onPress={save} />
       </Sheet>

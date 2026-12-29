@@ -11,7 +11,7 @@ import { setState, useStore } from '../lib/store';
 import { useNearby } from '../lib/useNearby';
 import { matchesText } from './(tabs)/find';
 
-const FILTERS = [['all', 'Бүгд'], ['lost', 'Төөрсөн'], ['found', 'Олдсон'], ['clinic', 'Эмнэлэг']] as const;
+const FILTERS = [['all', 'Бүгд'], ['lost', 'Алга болсон'], ['found', 'Олдсон'], ['clinic', 'Эмнэлэг']] as const;
 
 export default function MapScreen() {
   const router = useRouter();
@@ -29,12 +29,12 @@ export default function MapScreen() {
   ];
 
   return (
-    <Screen tab="find" title="Газрын зураг" sub="Төөрсөн, олдсон амьтад" onRefresh={reload}>
-      <SearchBar value={q} onChange={setQ} placeholder="Нэр, үүлдэр, байршлаар хайх" onFilter={() => setSheet(true)} />
+    <Screen tab="find" title="Газрын зураг" onRefresh={reload}>
+      <SearchBar value={q} onChange={setQ} placeholder="Нэр, үүлдэр, газар" onFilter={() => setSheet(true)} />
       <Chips options={FILTERS} value={filter} onChange={setFilter} />
-      <MapView center={center.coords} radiusKm={radius} height={460} places pins={pins} />
+      <MapView center={center.coords} radiusKm={radius} height={380} places pins={pins} />
       <Row>
-        <T v="caption" style={{ flex: 1 }}>Бүдүүвч зураг. Тэмдэгтийг бодит зай, зүгээр нь байрлуулсан.</T>
+        <T v="caption" style={{ flex: 1 }}>Тойм зураг</T>
         <TextLink label="Google Maps" arrow onPress={() => openMaps(center.coords)} />
       </Row>
       {center.notice ? <Note icon="map-pin">{center.notice}</Note> : null}
@@ -51,10 +51,10 @@ export default function MapScreen() {
         <>
           <SectionTitle title="Хамгийн ойр" right={<TextLink label="Жагсаалт" arrow onPress={() => router.dismissTo('/find')} />} />
           {!list ? <Loading /> : shown.length ? shown.slice(0, 2).map((r) => <ReportRow key={r.id} report={r} line={distanceLine(r)} onPress={() => router.push(`/pet/${r.id}`)} />)
-            : <Empty icon="map-pin" title="Ойролцоо зар алга" text="Радиусаа нэмээд үзээрэй." />}
+            : <Empty icon="map-pin" title="Ойролцоо зар алга" text="Хайх зайгаа нэмээд үзээрэй." />}
         </>
       )}
-      <Button label="Энд харсан гэж тэмдэглэх" icon="map-pin" onPress={() => router.push('/report?kind=found')} />
+      <Button label="Би амьтан олсон" icon="hand-heart" onPress={() => router.push('/report?kind=found')} />
       <RadiusSheet open={sheet} onClose={() => setSheet(false)} />
     </Screen>
   );

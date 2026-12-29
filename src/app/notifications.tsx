@@ -15,7 +15,7 @@ export default function Notifications() {
   const read = (ids: string[]) => setState((s) => ({ readNotifs: [...new Set([...ids, ...s.readNotifs])].slice(0, 100) }));
   const open = (id: string, to: string) => { read([id]); router.push(to); };
   return (
-    <Screen title="Мэдэгдэл" sub={fresh.length ? `${fresh.length} шинэ мэдэгдэл` : 'Шинэ мэдэгдэл алга'} action={{ icon: 'settings', label: 'Тохиргоо', onPress: () => router.push('/settings') }}>
+    <Screen title="Мэдэгдэл" action={{ icon: 'settings', label: 'Тохиргоо', onPress: () => router.push('/settings') }}>
       {fresh.length ? <SectionTitle title="Шинэ" /> : null}
       {fresh.map((n) => (
         <Pressable key={n.id} accessibilityRole="button" onPress={() => open(n.id, n.to)} style={({ pressed }) => [s.row, pressed && { opacity: 0.7 }]}>
@@ -24,11 +24,10 @@ export default function Notifications() {
           <View style={s.dot} />
         </Pressable>
       ))}
-      {fresh.length ? <Button label="Бүгдийг уншсан болгох" icon="check" kind="plain" onPress={() => read(fresh.map((n) => n.id))} /> : null}
+      {fresh.length ? <Button label="Бүгдийг уншсан" icon="check" kind="plain" onPress={() => read(fresh.map((n) => n.id))} /> : null}
       {old.length ? <SectionTitle title="Өмнөх" /> : null}
       {old.map((n) => <ItemRow key={n.id} icon={n.icon} title={n.title} text={n.text} onPress={() => open(n.id, n.to)} />)}
-      {list.length ? null : <Empty icon="bell" title="Мэдэгдэл алга" text="Вакцин, эмчийн цаг, зарын мэдээлэл энд гарна." />}
-      <T v="caption">Апп хаалттай үед ирэх мэдэгдэл хараахан холбогдоогүй.</T>
+      {list.length ? null : <Empty icon="bell" title="Мэдэгдэл алга" text="Шинэ зүйл гарвал энд харагдана." />}
     </Screen>
   );
 }

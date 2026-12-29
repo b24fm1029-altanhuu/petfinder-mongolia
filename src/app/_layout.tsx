@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Logo } from '../components/Logo';
 import { Photo, T, ToastHost } from '../components/ui';
+import { syncReminders } from '../lib/reminders';
 import { getState, loadStore, useStore } from '../lib/store';
 import { color } from '../theme';
 
@@ -19,7 +20,7 @@ export default function Layout() {
   const [fonts, fontError] = useFonts({ Inter_400Regular, Inter_600SemiBold, Manrope_500Medium, Manrope_700Bold });
   const [loaded, setLoaded] = useState(false);
   const [splash, setSplash] = useState(true);
-  const { user, settings } = useStore();
+  const { user, settings, pets, appointments } = useStore();
   const router = useRouter();
   const segments = useSegments();
   const ready = loaded && (fonts || !!fontError);
@@ -31,6 +32,8 @@ export default function Layout() {
     const timer = setTimeout(() => setSplash(false), 1400);
     return () => clearTimeout(timer);
   }, [ready]);
+
+  useEffect(() => { if (ready) syncReminders().catch(() => {}); }, [ready, pets, appointments, settings]);
 
   // Бүртгэлгүй бол танилцуулга руу, нэвтэрсэн бол нүүр рүү.
   const guest = ['onboarding', 'login', 'register'].includes(segments[0] ?? '');

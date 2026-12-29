@@ -35,7 +35,7 @@ export default function Cart() {
   const close = () => { setDone(''); setState({ cart: [] }); router.dismissTo('/shop'); };
 
   return (
-    <Screen tab="none" title="Сагс" sub={`${lines.reduce((n, l) => n + l.qty, 0)} бараа`} action={{ icon: 'store', label: 'Дэлгүүр', onPress: () => router.dismissTo('/shop') }}>
+    <Screen title="Сагс" sub={`${lines.reduce((n, l) => n + l.qty, 0)} бараа`} action={{ icon: 'store', label: 'Дэлгүүр', onPress: () => router.dismissTo('/shop') }}>
       {lines.length ? (
         <>
           <Card title="Бараа">
@@ -59,7 +59,7 @@ export default function Cart() {
             <Row><T v="small" style={{ flex: 1 }}>Бараа</T><T v="smallBold">{formatMoney(goods)}</T></Row>
             <Row><T v="small" style={{ flex: 1 }}>Хүргэлт</T><T v="smallBold">{formatMoney(fee)}</T></Row>
             <Row><T v="bold" style={{ flex: 1 }}>Нийт</T><T v="h2" c={color.brand}>{formatMoney(goods + fee)}</T></Row>
-            <Note icon="shield-check">Төлбөр хараахан холбогдоогүй. Мөнгө хасагдахгүй, картын мэдээлэл асуухгүй.</Note>
+            <Note icon="shield-check">Жишээ дэлгүүр. Мөнгө хасагдахгүй.</Note>
             <Button label="Захиалга өгөх" icon="circle-check" onPress={order} />
           </Card>
         </>
