@@ -12,8 +12,14 @@ import type { Pet } from './types';
 export type User = { name: string; phone: string; email: string; district: string };
 export type Event = { id: string; icon: IconName; title: string; text: string; to: string; at: string };
 export type Daily = { fed: boolean[]; water: number };
+/** PET AI-тай хийсэн яриа. Зөвхөн энэ утсанд хадгалагдана. */
+export type AiTurn = { from: 'me' | 'ai'; text: string; photo?: string; failed?: string };
 export type Settings = {
   vaccine: boolean; feeding: boolean; location: boolean; reduceMotion: boolean;
+  /** PET AI ашиглахыг зөвшөөрсөн. */
+  ai: boolean;
+  /** Сонгосон амьтныхаа бүртгэлийг PET AI-д хамт илгээх. */
+  aiPet: boolean;
   theme: ThemeChoice;
   /** Хайлтын радиус, км. */
   radius: number;
@@ -25,6 +31,7 @@ export type State = {
   petId: string;
   rejected: string[];
   events: Event[];
+  ai: AiTurn[];
   readNotifs: string[];
   daily: Record<string, Daily>;
   symptom: { petId: string; symptoms: string[]; note: string; duration: string; water: string; result: Triage } | null;
@@ -32,8 +39,8 @@ export type State = {
 };
 
 const initial = (): State => ({
-  user: null, pets: [], petId: '', rejected: [], events: [], readNotifs: [], daily: {}, symptom: null,
-  settings: { vaccine: true, feeding: false, location: true, reduceMotion: false, theme: 'auto', radius: 30 },
+  user: null, pets: [], petId: '', rejected: [], events: [], ai: [], readNotifs: [], daily: {}, symptom: null,
+  settings: { vaccine: true, feeding: false, location: true, reduceMotion: false, ai: false, aiPet: false, theme: 'auto', radius: 30 },
 });
 
 const KEY = 'app-state-v3:';

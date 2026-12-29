@@ -8,7 +8,7 @@ import { deleteAccount, logout } from '../lib/session';
 import { setState, useStore, type Settings } from '../lib/store';
 import { useTheme } from '../theme';
 
-type Key = Exclude<keyof Settings, 'radius' | 'theme'>;
+type Key = Exclude<keyof Settings, 'radius' | 'theme' | 'ai'>;
 
 const THEMES = [['auto', 'Утасны дагуу'], ['light', 'Цайвар'], ['dark', 'Харанхуй']] as const;
 
@@ -25,6 +25,7 @@ export default function SettingsScreen() {
       ['feeding', 'utensils', 'Хооллох цаг', 'Өглөө, орой'],
     ]],
     ['Бусад', [
+      ['aiPet', 'sparkles', 'PET AI-д бүртгэлээ илгээх', 'Амьтны нас, жин, вакцин'],
       ['location', 'map-pin', 'Байршил ашиглах', 'Ойрын зарыг харуулна'],
       ['reduceMotion', 'eye', 'Хөдөлгөөн багасгах', 'Дэлгэц тайван солигдоно'],
     ]],

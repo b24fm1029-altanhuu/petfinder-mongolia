@@ -1,6 +1,6 @@
 {
   "name": "petfinder-app",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
@@ -45,7 +45,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test:server": "node --test tests/server.test.mjs"
+    "test:server": "node --test tests/server.test.mjs",
+    "test:ai": "node --test tests/ai.test.mjs"
   },
   "private": true
 }

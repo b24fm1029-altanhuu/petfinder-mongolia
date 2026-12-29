@@ -137,6 +137,12 @@ test('«Гэртээ харьсан» жагсаалтад зөвхөн эзэн
   denied(await owner.db.from('reports').insert({ ...report(owner), shared: true }));
 });
 
+test('PET AI-ийн өдрийн тоог хэн ч өөрөө уншиж, өөрчилж чадахгүй', async () => {
+  denied(await owner.db.rpc('ai_take', { person: owner.id, person_limit: 999, total_limit: 999 }));
+  denied(await owner.db.rpc('ai_refund', { person: owner.id }));
+  denied(await owner.db.from('ai_usage').select());
+});
+
 test('зураг: зөвхөн өөрийн хавтас, зөвхөн JPEG', async () => {
   const box = (p) => p.db.storage.from('pet-photos');
   const path = `${owner.id}/${randomUUID()}.jpg`;

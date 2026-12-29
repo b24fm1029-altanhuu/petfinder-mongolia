@@ -42,6 +42,16 @@ npm run test:server
 
 `test:server` гурван өөр бүртгэл үүсгээд, нэг нь нөгөөгийнхөө зүйлийг харж, өөрчилж чадахгүйг шалгана.
 
+## PET AI
+
+Нохой, муурын тухай асуултад Claude монголоор хариулна. Апп асуултыг [`../supabase/functions/pet-ai`](../supabase/functions/pet-ai) руу, тэр нь Anthropic руу дамжуулна.
+
+- Supabase → Edge Functions → Secrets дотор `ANTHROPIC_API_KEY` нэмнэ. **Түлхүүрийг кодод, чатад хэзээ ч бичихгүй.**
+- Загвар нь `claude-haiku-5-5`. Солих бол мөн тэнд `PET_AI_MODEL` нэмнэ.
+- Нэг хүн өдөрт 20, бүх хүн нийлээд 300 асуулт. Асуулт, хариуг сервер хадгалахгүй.
+- Түлхүүргүй, мөнгө дууссан бол апп үүнийг шууд хэлнэ.
+- Туршилт: `npm run test:ai` (хуурамч Claude ашиглана, мөнгө зарцуулахгүй).
+
 ## Бүтэц
 
 | Хаана | Юу |
@@ -53,11 +63,12 @@ npm run test:server
 | `src/lib/chats.ts` | Чат, ирсэн мэдээ |
 | `src/components/PetMap.tsx`, `PetMap.web.tsx` | Газрын зураг: утсан дээр Apple/Google Maps, хөтөч дээр OpenStreetMap |
 | `src/theme.ts` | Цайвар, харанхуй горимын өнгө |
+| `src/lib/ai.ts`, `src/app/ai.tsx` | PET AI чат |
 | `src/lib/store.ts` | Утсанд хадгалах өгөгдөл |
 
 ## Хараахан байхгүй
 
-Апп хаалттай үеийн мессежийн мэдэгдэл, нууц үг сэргээх. Жишээ өгөгдөлтэй байсан дэлгүүр, зар, VIP, үрчлэлт, эмнэлэг, PET AI-г түр хассан, код нь [`dfbe14e`](https://github.com/b24fm1029-altanhuu/petfinder-mongolia/tree/dfbe14e/app) хувилбарт бий.
+Апп хаалттай үеийн мессежийн мэдэгдэл, нууц үг сэргээх. Жишээ өгөгдөлтэй байсан дэлгүүр, зар, VIP, үрчлэлт, эмнэлгийн жагсаалтыг түр хассан, код нь [`dfbe14e`](https://github.com/b24fm1029-altanhuu/petfinder-mongolia/tree/dfbe14e/app) хувилбарт бий.
 
 ## Дэлгүүрт гаргахад
 

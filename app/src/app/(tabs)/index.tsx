@@ -36,6 +36,7 @@ export default function Home() {
       <View style={{ gap: 12 }}>
         <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар оруулж, бусдаас тусламж авна" onPress={() => router.push('/report?kind=lost')} />
         <BigAction orange icon="hand-heart" title="Би амьтан олсон" text="Эзнийг нь олоход тусална" onPress={() => router.push('/report?kind=found')} />
+        <ItemRow icon="sparkles" title="PET AI-аас асуух" text="Хоол, вакцин, зан байдал" onPress={() => router.push('/ai')} />
       </View>
 
       {mine.map((r) => (
