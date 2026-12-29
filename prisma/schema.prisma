@@ -1,0 +1,31 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Species {
+  dog
+  cat
+}
+
+enum ReportStatus {
+  lost
+  found
+}
+
+model LostPetReport {
+  id          Int          @id @default(autoincrement())
+  species     Species
+  description String
+  photoUrl    String
+  latitude    Float
+  longitude   Float
+  lastSeenAt  DateTime
+  status      ReportStatus @default(lost)
+  foundAt     DateTime?
+  createdAt   DateTime     @default(now())
+}
