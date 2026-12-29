@@ -1,0 +1,23 @@
+{
+  "name": "petfinder-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend for PetFinder: lost dog and cat reports",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3"
+  }
+}
