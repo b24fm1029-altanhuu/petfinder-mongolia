@@ -4,6 +4,7 @@ import type { IconName } from '../../components/icons';
 import { Screen } from '../../components/Screen';
 import { Icon, IconBox, ItemRow, T } from '../../components/ui';
 import { useAppVets } from '../../lib/cases';
+import { SITTING } from '../../lib/config';
 import { openToGuests, useGate } from '../../lib/guest';
 import { color, themed, useTheme } from '../../theme';
 
@@ -42,7 +43,7 @@ export default function More() {
         <View key={group} style={{ gap: 10 }}>
           <T v="h2">{group}</T>
           <View style={s.list}>
-            {items.map(([icon, title, text, to], i) => (
+            {items.filter(([, , , to]) => SITTING || to !== '/sits').map(([icon, title, text, to], i) => (
               <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={() => (openToGuests([to.slice(1)]) ? router.push(to as Href) : go(to, to === '/ai' ? 'ai' : to === '/sits' ? 'sit' : 'pets'))}
                 style={({ pressed }) => [s.item, i > 0 && { borderTopWidth: 1 }, pressed && { backgroundColor: color.mint }]}>
                 <IconBox name={icon} />

@@ -6,7 +6,15 @@
   "auth": {
     "enabled": true,
     "minimum_password_length": 8,
-    "email": { "enabled": true, "enable_confirmations": false }
+    "rate_limit": { "email_sent": 200 },
+    // enable_confirmations: true болгоод дахин асаавал код http://127.0.0.1:54324 дээр ирнэ.
+    "email": {
+      "enabled": true, "enable_confirmations": false, "otp_length": 6, "max_frequency": "1s",
+      "template": {
+        "confirmation": { "subject": "PetFinder код: {{ .Token }}", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "PetFinder код: {{ .Token }}", "content_path": "./supabase/templates/recovery.html" }
+      }
+    }
   },
   "storage": { "enabled": true, "file_size_limit": "2MiB" },
   "realtime": { "enabled": false },

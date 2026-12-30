@@ -13,7 +13,7 @@ export function setGuest(on: boolean) {
   (on ? AsyncStorage.setItem(KEY, '1') : AsyncStorage.removeItem(KEY)).catch(() => {});
 }
 
-export const AUTH = ['onboarding', 'login', 'register'];
+export const AUTH = ['onboarding', 'login', 'register', 'verify'];
 /** Бүртгэлгүй нээж болох дэлгэцүүд. (tabs) дотор нь: нүүр, хайх, бусад. */
 const OPEN = ['map', 'pet', 'poster', 'match', 'report', 'vets', 'vaccines', 'emergency', 'ask-vet', 'food-list'];
 const TABS = [undefined, 'index', 'find', 'more'];

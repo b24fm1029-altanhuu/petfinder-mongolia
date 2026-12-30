@@ -45,6 +45,8 @@ const MESSAGES: Record<string, string> = {
   email_not_confirmed: 'И-мэйлээ баталгаажуулаагүй байна. Ирсэн захидлаа нээнэ үү.',
   over_request_rate_limit: 'Хэт олон удаа оролдлоо. Хэдэн минутын дараа дахин оролдоно уу.',
   over_email_send_rate_limit: 'Одоогоор шинэ бүртгэл авах боломжгүй байна. Нэг цагийн дараа оролдоно уу.',
+  otp_expired: 'Код буруу, эсвэл хугацаа нь дууссан.',
+  same_password: 'Өмнөхөөсөө өөр нууц үг сонгоно уу.',
   42501: 'Энэ үйлдлийг хийх боломжгүй.',
 };
 
@@ -55,7 +57,7 @@ export const isOffline = (e: unknown) =>
 export function explain(e: unknown): Error {
   const { code, message } = (e ?? {}) as { code?: string; message?: string };
   if (isOffline(e)) return new Error('Интернэт холбогдохгүй байна. Шалгаад дахин оролдоно уу.');
-  return new Error(MESSAGES[message ?? ''] ?? MESSAGES[code ?? ''] ?? 'Алдаа гарлаа. Дахин оролдоно уу.');
+  return Object.assign(new Error(MESSAGES[message ?? ''] ?? MESSAGES[code ?? ''] ?? 'Алдаа гарлаа. Дахин оролдоно уу.'), { code });
 }
 
 /** Хариу нь алдаатай бол монгол алдаа шиднэ, эс бөгөөс өгөгдлийг нь буцаана. */

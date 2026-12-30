@@ -34,11 +34,11 @@ export function SitRow({ sit, badge, onPress }: { sit: Sit; badge?: boolean; onP
 }
 
 /** Дарж тэмдэглэдэг мөр. */
-export function Tick({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+export function Tick({ on, label, onPress, small }: { on: boolean; label: string; onPress: () => void; small?: boolean }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={s.tick}>
-      <View style={[s.box, on && { backgroundColor: color.brand, borderColor: color.brand }]}>{on ? <Icon name="check" size={18} tint={color.inverse} /> : null}</View>
-      <T style={{ flex: 1 }}>{label}</T>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={[s.tick, small && { gap: 10, minHeight: 36 }]}>
+      <View style={[s.box, small && { width: 24, height: 24 }, on && { backgroundColor: color.brand, borderColor: color.brand }]}>{on ? <Icon name="check" size={18} tint={color.inverse} /> : null}</View>
+      <T v={small ? 'small' : 'body'} style={small ? undefined : { flex: 1 }}>{label}</T>
     </Pressable>
   );
 }

@@ -6,6 +6,7 @@ import { Screen } from '../../components/Screen';
 import { ReportSheet, SitPhoto } from '../../components/sitting';
 import { Button, Empty, Failed, Icon, Loading, Note, Row, Sheet, T, toast } from '../../components/ui';
 import { getChat, listMessages, markRead, sendMessage, setBlocked, type ChatInfo, type ChatMessage } from '../../lib/chats';
+import { SITTING } from '../../lib/config';
 import { dayKey, formatTime, shortDate } from '../../lib/format';
 import { color, font, themed, useTheme } from '../../theme';
 
@@ -156,7 +157,7 @@ export default function ChatScreen() {
         <T v="small">Урьдчилж мөнгө бүү шилжүүлээрэй. Уулзахдаа хүнтэй газар сонгоорой.</T>
         <Button label={chat.iBlocked ? 'Буцааж нээх' : `${chat.name}: хаах`} icon="x" kind="soft" onPress={block} />
         <T v="caption">Хаасан хүн танд бичиж чадахгүй.</T>
-        <Button label="Мэдээлэх" icon="flag" kind="plain" onPress={() => { setSheet(false); setReporting(true); }} />
+        {SITTING ? <Button label="Мэдээлэх" icon="flag" kind="plain" onPress={() => { setSheet(false); setReporting(true); }} /> : null}
       </Sheet>
       <ReportSheet open={reporting} target={{ chat: id }} onClose={() => setReporting(false)} onDone={() => poll(true)} />
     </Screen>

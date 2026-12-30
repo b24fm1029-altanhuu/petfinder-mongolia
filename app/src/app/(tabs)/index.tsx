@@ -6,6 +6,7 @@ import { HomePet, ReportRow } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
 import { Button, buzz, Icon, ItemRow, Note, Photo, Row, RowBones, SectionTitle, T, Tap, TextLink } from '../../components/ui';
 import { useInbox } from '../../lib/chats';
+import { SITTING } from '../../lib/config';
 import { titleOf } from '../../lib/format';
 import { useGate } from '../../lib/guest';
 import { useNotifs } from '../../lib/notifs';
@@ -47,7 +48,7 @@ export default function Home() {
           <Tile icon="syringe" label="Вакцины хуваарь" onPress={() => router.push('/vaccines')} />
           <Tile icon="sparkles" label="PET AI" onPress={() => go('/ai', 'ai')} />
         </Row>
-        <ItemRow icon="house" title="Амьтнаа харуулах" text="Түр явахдаа харах хүн олох" onPress={() => go('/sits', 'sit')} />
+        {SITTING ? <ItemRow icon="house" title="Амьтнаа харуулах" text="Түр явахдаа харах хүн олох" onPress={() => go('/sits', 'sit')} /> : null}
       </View>
 
       {mine.map((r) => (
