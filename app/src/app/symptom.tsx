@@ -3,12 +3,10 @@ import { useRef, useState, type ComponentRef } from 'react';
 import type { TextInput } from 'react-native';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, Empty, Field, Input, Note, Photo, Row, T, toast } from '../components/ui';
-import { triage } from '../lib/triage';
+import { SYMPTOMS, triage } from '../lib/triage';
 import { pickPhoto } from '../lib/photo';
 import { setState, toggle, usePet } from '../lib/store';
 import { useTheme } from '../theme';
-
-const SYMPTOMS = ['Хоол идэхгүй', 'Бөөлжих', 'Суулгах', 'Нулимс гарах', 'Үс унах', 'Сульдах', 'Халуурах', 'Ханиах', 'Амьсгаадах', 'Загатнах', 'Арьс улайх', 'Алхаж чадахгүй'];
 
 export default function Symptom() {
   useTheme();

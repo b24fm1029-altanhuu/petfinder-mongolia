@@ -8,6 +8,7 @@ import { Bone, Button, Card, Chips, Empty, Failed, Field, Input, ItemRow, Note, 
 import { startChat } from '../../lib/chats';
 import { formatDate, formatTime, hoursAgo, timeAgo, titleOf } from '../../lib/format';
 import { openMaps } from '../../lib/geo';
+import { useGate } from '../../lib/guest';
 import { addSighting, closeReport, deleteReport, getReport, listSightings } from '../../lib/reports';
 import { setState } from '../../lib/store';
 import type { Report, Sighting } from '../../lib/types';
@@ -20,6 +21,7 @@ export default function Detail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useBack();
+  const { ask, signedIn } = useGate();
   const [report, setReport] = useState<Report | null>();
   const [seen, setSeen] = useState<Sighting[]>([]);
   const [error, setError] = useState('');
@@ -44,7 +46,7 @@ export default function Detail() {
       setError((e as Error).message);
     }
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); }, [load, signedIn]));
 
   if (!report) {
     return (
@@ -77,7 +79,7 @@ export default function Detail() {
     }
     setBusy('');
   }
-  const chat = (sighting?: string) => act(sighting ?? 'chat', async () => router.push(`/chat/${await startChat(id, sighting)}`));
+  const chat = (sighting?: string) => ask('write') && act(sighting ?? 'chat', async () => router.push(`/chat/${await startChat(id, sighting)}`));
   const spread = () => router.push(`/poster/${id}`);
   function saveSighting() {
     if (!place.trim()) return setBad(true);
@@ -118,7 +120,7 @@ export default function Detail() {
         </View>
       ) : (
         <View style={{ gap: 12 }}>
-          {lost ? <Button label="Би энэ амьтныг харсан" icon="eye" onPress={() => setSheet('seen')} /> : null}
+          {lost ? <Button label="Би энэ амьтныг харсан" icon="eye" onPress={() => { if (ask('seen')) setSheet('seen'); }} /> : null}
           <Button label={lost ? 'Эзэнд нь бичих' : 'Олсон хүнд бичих'} icon="message-circle" kind={lost ? 'soft' : 'primary'} busy={busy === 'chat'} onPress={() => chat()} />
           <Button label="Зарыг түгээх" icon="share-2" kind="plain" onPress={spread} />
         </View>
@@ -141,7 +143,7 @@ export default function Detail() {
       </Card>
       <Card title="Газрын зураг" right={report.approx ? null : <TextLink label="Замаа олох" arrow onPress={() => openMaps(report)} />}>
         <PetMap still center={report} spanKm={report.approx ? 9 : 1.6} circleKm={report.approx ? 2.5 : 0.15} style={{ height: 180, borderRadius: 12 }} />
-        {report.approx ? <T v="caption">Яг газрыг нь заагаагүй. Зөвхөн дүүргээр харуулав.</T> : null}
+        {!signedIn ? <T v="caption">Ойролцоо газрыг нь харуулав. Нэвтэрвэл арай нарийн харагдана.</T> : report.approx ? <T v="caption">Яг газрыг нь заагаагүй. Зөвхөн дүүргээр харуулав.</T> : null}
       </Card>
       {closed ? null : <Button label="Төстэй зар харах" icon="search" kind="plain" onPress={() => router.push(`/match/${id}`)} />}
       {mine ? <Button label="Зарыг устгах" icon="trash-2" kind="plain" onPress={() => setSheet('delete')} /> : null}

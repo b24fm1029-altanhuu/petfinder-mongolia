@@ -7,6 +7,7 @@ import { WELCOME } from '../components/art';
 import type { IconName } from '../components/icons';
 import { Logo } from '../components/Logo';
 import { Appear, Button, Icon, Row, T } from '../components/ui';
+import { setGuest } from '../lib/guest';
 import { supported } from '../lib/reminders';
 import { color, themed, useTheme } from '../theme';
 
@@ -37,10 +38,10 @@ export default function Onboarding() {
           {POINTS.map(([icon, text], i) => <Appear key={text} index={i + 1}><Row><Icon name={icon} size={20} /><T v="small" style={{ flex: 1 }}>{text}</T></Row></Appear>)}
         </View>}
         <View style={{ gap: 4 }}>
-          <Button label="Бүртгүүлэх" onPress={() => router.push('/register')} />
-          <Button label="Нэвтрэх" kind="plain" onPress={() => router.push('/login')} />
+          <Button label="Эхлэх" onPress={() => { setGuest(true); router.replace('/'); }} />
+          <Button label="Нэвтрэх эсвэл бүртгүүлэх" kind="plain" onPress={() => router.push('/register')} />
         </View>
-        {supported ? null : <T v="caption" style={{ textAlign: 'center' }}>Туршилтын хувилбар</T>}
+        <T v="caption" style={{ textAlign: 'center' }}>Бүртгэлгүйгээр үзэж болно{supported ? '' : ' · Туршилтын хувилбар'}</T>
       </SafeAreaView>
     </View>
   );

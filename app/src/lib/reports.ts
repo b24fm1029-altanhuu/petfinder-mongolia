@@ -19,8 +19,16 @@ const fromRow = ({ owner, photo_path, last_seen_at, status, closed_at, ...r }: R
   ...r, photo: photoUrl(photo_path), lastSeenAt: last_seen_at, closed: status === 'closed', closedAt: closed_at, mine: owner === myId(),
 });
 
+type GuestRow = Omit<Row, 'owner' | 'approx' | 'status' | 'closed_at'>;
+/** Бүртгэлгүй хүнд: эзэнгүй, 1 км орчим бүдгэрсэн байршилтай. */
+async function guestReports(b: { south: number; west: number; north: number; east: number } | null, one: string | null = null): Promise<Report[]> {
+  const rows: GuestRow[] = await run(supabase.rpc('guest_reports', { ...(b ?? { south: null, west: null, north: null, east: null }), one }));
+  return rows.map(({ photo_path, last_seen_at, ...r }) => ({ ...r, photo: photoUrl(photo_path), lastSeenAt: last_seen_at, approx: true, closed: false, closedAt: null, mine: false }));
+}
+
 /** Дөрвөлжин талбай доторх нээлттэй зарууд, шинэ нь эхэндээ. */
 export async function listArea(b: { south: number; west: number; north: number; east: number }): Promise<Report[]> {
+  if (!myId()) return guestReports({ south: b.south, west: b.west, north: b.north, east: b.east });
   const rows: Row[] = await run(
     supabase.from('reports').select('*').eq('status', 'open')
       .gte('latitude', b.south).lte('latitude', b.north).gte('longitude', b.west).lte('longitude', b.east)
@@ -39,11 +47,13 @@ export async function listNearby({ latitude, longitude, radiusKm }: Coords & { r
 }
 
 export async function listMine(): Promise<Report[]> {
+  if (!myId()) return [];
   const rows: Row[] = await run(supabase.from('reports').select('*').eq('owner', myId()).order('created_at', { ascending: false }));
   return rows.map(fromRow);
 }
 
 export async function getReport(id: string): Promise<Report | null> {
+  if (!myId()) return (await guestReports(null, id))[0] ?? null;
   const row: Row | null = await run(supabase.from('reports').select('*').eq('id', id).maybeSingle());
   return row && fromRow(row);
 }
@@ -77,6 +87,7 @@ export async function closeReport(id: string, share: boolean) {
 export type Reunited = { id: string; kind: Kind; species: Species; name: string; breed: string; photo: string; since: string; closedAt: string };
 type ReunitedRow = { id: string; kind: Kind; species: Species; name: string; breed: string; photo_path: string; missing_since: string; closed_at: string };
 export async function listReunited(): Promise<Reunited[]> {
+  if (!myId()) return [];
   const rows: ReunitedRow[] = await run(supabase.rpc('reunited_pets'));
   return rows.map(({ photo_path, missing_since, closed_at, ...r }) => ({ ...r, photo: photoUrl(photo_path), since: missing_since, closedAt: closed_at }));
 }
@@ -91,6 +102,7 @@ type SightingRow = { id: string; report_id: string; reporter: string; place: str
 const toSighting = (s: SightingRow): Sighting => ({ id: s.id, reportId: s.report_id, place: s.place, note: s.note, at: s.seen_at, sentAt: s.created_at, mine: s.reporter === myId() });
 
 export async function listSightings(reportId: string): Promise<Sighting[]> {
+  if (!myId()) return [];
   const rows: SightingRow[] = await run(supabase.from('sightings').select('*').eq('report_id', reportId).order('seen_at', { ascending: false }));
   return rows.map(toSighting);
 }

@@ -34,7 +34,10 @@ export default function Find() {
       {error && list ? <Note icon="circle-alert" tone="red">{error}</Note> : null}
       {!list ? (error ? <Failed text={error} onRetry={reload} /> : <RowBones />) : shown.map((r, i) => <Appear key={r.id} index={i}><ReportRow report={r} onPress={() => router.push(`/pet/${r.id}`)} /></Appear>)}
       {list && !shown.length && !error ? (
-        <Empty icon="search" title="Зар олдсонгүй" text={q ? 'Өөр үгээр хайгаад үзээрэй.' : 'Хайх зайгаа нэмээд үзээрэй.'}><Button label="Хайх зай өөрчлөх" icon="sliders-horizontal" kind="soft" onPress={() => setSheet(true)} /></Empty>
+        <Empty icon={list.length ? 'search' : 'paw-print'} title={list.length ? 'Ийм зар олдсонгүй' : 'Энд одоогоор зар алга'}
+          text={list.length ? 'Өөр үг, өөр шүүлтүүрээр үзээрэй.' : 'Амьтнаа алдсан, эсвэл олсон бол эхний зарыг оруулаарай. Нэг зураг, газар хоёр хангалттай.'}>
+          {list.length ? null : <Button label={kind === 'lost' ? 'Амьтан маань алга болсон' : 'Би амьтан олсон'} icon="plus" onPress={() => router.push(`/report?kind=${kind}`)} />}
+          <Button label="Хайх зай өөрчлөх" icon="sliders-horizontal" kind="soft" onPress={() => setSheet(true)} /></Empty>
       ) : null}
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Шүүлтүүр">
         <Field label="Амьтан"><Chips options={[['all', 'Бүгд'], ['dog', 'Нохой'], ['cat', 'Муур']] as const} value={species} onChange={setSpecies} /></Field>

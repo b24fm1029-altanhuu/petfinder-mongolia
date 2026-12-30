@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
-import { Button, Card, Empty, Icon, ItemRow, Row, T, toast } from '../components/ui';
+import { Button, Card, Empty, Icon, ItemRow, Row, T } from '../components/ui';
 import { useAiReady } from '../lib/ai';
+import { shareText } from '../lib/share';
 import { ageOf } from '../lib/format';
 import { useStore } from '../lib/store';
 import { color, useTheme } from '../theme';
@@ -44,9 +45,10 @@ export default function Result() {
       <Card title="Одоо юу хийх вэ?">{care.map((x) => <Row key={x}><Icon name="circle-check" /><T v="small" c={color.text} style={{ flex: 1 }}>{x}</T></Row>)}</Card>
       <Card title="Эмчид ингэж хэлээрэй">
         <T v="small">{summary}</T>
-        <Button label="Илгээх" icon="share-2" kind="plain" onPress={() => Share.share({ message: summary }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.'))} />
+        <Button label="Илгээх" icon="share-2" kind="plain" onPress={() => shareText(summary)} />
       </Card>
       <Card title="Эдгээр илэрвэл шууд эмнэлэгт">{['Амьсгалахад хүндрэх', 'Цустай бөөлжих', 'Ухаан алдах, таталт'].map((x) => <Row key={x}><Icon name="triangle-alert" tint={color.red} /><T v="small" c={color.text}>{x}</T></Row>)}</Card>
+      {result.lv === 3 ? <Button label="Яаралтай дугаарууд" icon="phone" kind="orange" onPress={() => router.push('/emergency')} /> : null}
       <Button label="Малын эмнэлэгт залгах" icon="stethoscope" onPress={() => router.push('/vets')} />
       {aiReady ? <Button label="PET AI-аас дэлгэрүүлж асуух" icon="sparkles" kind="soft" onPress={() => router.push({ pathname: '/ai', params: { q: summary } })} /> : null}
       <T v="caption">Энэ зөвлөгөөг AI биш, бэлэн дүрмээр гаргадаг.</T>

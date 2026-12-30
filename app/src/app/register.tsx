@@ -1,13 +1,15 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Auth, EmailField, PasswordField } from '../components/Auth';
 import { Button, Field, Input, Note } from '../components/ui';
+import { WHY, type Why } from '../lib/guest';
 import { register } from '../lib/session';
 import { useTheme } from '../theme';
 
 export default function Register() {
   useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ why?: Why; next?: string }>();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,7 +32,7 @@ export default function Register() {
     }
   }
   return (
-    <Auth title="Бүртгүүлэх" text="Нэг минут болно." swap={{ question: 'Бүртгэлтэй юу?', label: 'Нэвтрэх', onPress: () => router.replace('/login') }}>
+    <Auth title="Бүртгүүлэх" text={(params.why && WHY[params.why]) || 'Нэг минут болно.'} swap={{ question: 'Бүртгэлтэй юу?', label: 'Нэвтрэх', onPress: () => router.replace({ pathname: '/login', params }) }}>
       <Field label="Таны нэр" error={errors.name}><Input icon="user" bad={!!errors.name} maxLength={40} value={name} onChangeText={(t) => { setName(t); clear('name'); }} placeholder="Номин" autoComplete="name" /></Field>
       <EmailField value={email} error={errors.email} hint="Зөвхөн нэвтрэхэд хэрэглэнэ. Бусдад харагдахгүй." onChange={(t) => { setEmail(t); clear('email'); }} />
       <PasswordField fresh value={password} error={errors.password} onChange={(t) => { setPassword(t); clear('password'); }} />

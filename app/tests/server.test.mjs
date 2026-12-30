@@ -49,6 +49,57 @@ test('нэвтрээгүй хүн юу ч харахгүй', async () => {
   denied(await anon.storage.from('pet-photos').upload(`${owner.id}/x.jpg`, JPEG, { contentType: 'image/jpeg' }));
 });
 
+test('бүртгэлгүй хүн нээлттэй зарыг л, эзэнгүй, 1 км бүдгэрсэн байршилтай харна', async () => {
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  const area = { south: 47.8, north: 48, west: 106.8, east: 107 };
+  const shut = await post(owner);
+  ok(await owner.db.rpc('close_report', { report: shut.id }));
+  const rows = ok(await anon.rpc('guest_reports', area));
+  const row = rows.find((r) => r.id === lost.id);
+  assert.deepEqual([row.latitude, row.longitude], [47.89, 106.91]);
+  for (const key of ['owner', 'status', 'created_at', 'shared']) assert.ok(!(key in row));
+  assert.ok(!rows.some((r) => r.id === shut.id));
+  assert.deepEqual(ok(await anon.rpc('guest_reports', { ...area, one: lost.id })).map((r) => r.id), [lost.id]);
+  assert.equal(ok(await anon.rpc('guest_reports', { ...area, one: shut.id })).length, 0);
+  assert.equal(ok(await anon.rpc('guest_reports', { ...area, south: null })).length, 0);
+  for (const t of ['vets', 'vet_cases', 'vet_messages', 'ai_usage']) denied(await anon.from(t).select());
+  for (const fn of ['reunited_pets', 'my_chats', 'delete_account']) denied(await anon.rpc(fn));
+});
+
+test('эмч: хэн ч өөрийгөө эмч болгож чадахгүй, эмчгүй үед асуулт илгээгдэхгүй', async () => {
+  denied(await friend.db.from('vets').insert({ id: friend.id, name: 'Хуурамч эмч' }));
+  denied(await owner.db.from('vet_cases').insert({ vet: friend.id, body: 'x' }));
+  denied(await owner.db.from('vet_cases').insert({ vet: stranger.id, body: 'x', owner: friend.id }));
+});
+
+const SECRET = process.env.TEST_SECRET; // эмч нэмэх эрхтэй түлхүүр, зөвхөн компьютер дээрх Supabase-д
+test('эмч: асуулт, зураг, хариуг хоёр талаас өөр хүн харахгүй', { skip: !SECRET }, async () => {
+  const admin = createClient(URL, SECRET, { auth: { persistSession: false } });
+  const vet = await person('Эмч');
+  ok(await admin.from('vets').insert({ id: vet.id, name: 'Туршилтын эмч' }));
+  assert.ok(ok(await owner.db.from('vets').select('id, name')).some((v) => v.id === vet.id));
+  const path = `${owner.id}/${randomUUID()}.jpg`;
+  ok(await owner.db.storage.from('vet-photos').upload(path, JPEG, { contentType: 'image/jpeg' }));
+  const c = ok(await owner.db.from('vet_cases').insert({ vet: vet.id, body: 'Бөөлжсөн', photo_path: path }).select().single());
+  denied(await friend.db.from('vet_cases').insert({ vet: vet.id, body: 'x', photo_path: path }));
+  assert.equal(ok(await vet.db.from('vet_cases').select()).length, 1);
+  ok(await vet.db.from('vet_messages').insert({ case_id: c.id, body: 'Хэзээнээс?' }));
+  ok(await owner.db.from('vet_messages').insert({ case_id: c.id, body: 'Өглөөнөөс' }));
+  assert.equal(ok(await owner.db.from('vet_messages').select()).length, 2);
+  ok(await vet.db.storage.from('vet-photos').download(path));
+  for (const who of [friend, stranger]) {
+    assert.equal(ok(await who.db.from('vet_cases').select()).length, 0);
+    assert.equal(ok(await who.db.from('vet_messages').select()).length, 0);
+    denied(await who.db.from('vet_messages').insert({ case_id: c.id, body: 'x' }));
+    denied(await who.db.storage.from('vet-photos').download(path));
+  }
+  assert.notEqual((await fetch(owner.db.storage.from('vet-photos').getPublicUrl(path).data.publicUrl)).status, 200);
+  denied(await vet.db.from('vet_cases').update({ body: 'x' }).eq('id', c.id));
+  ok(await admin.from('vets').update({ active: false }).eq('id', vet.id));
+  denied(await owner.db.from('vet_cases').insert({ vet: vet.id, body: 'x' }));
+  await owner.db.storage.from('vet-photos').remove([path]);
+});
+
 test('зар бусдад харагдана, байршил бүдгэрсэн байна', async () => {
   const seen = ok(await friend.db.from('reports').select().eq('id', lost.id).single());
   assert.equal(seen.latitude, 47.891);

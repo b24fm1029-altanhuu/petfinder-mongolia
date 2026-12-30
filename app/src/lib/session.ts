@@ -68,12 +68,14 @@ export async function saveProfile(name: string, district: string) {
 
 /** Зургууд, дараа нь бүртгэл, зар, чат бүгд серверээс устана. */
 export async function deleteAccount() {
-  const box = supabase.storage.from('pet-photos');
-  for (;;) {
-    const files = await run(box.list(uid, { limit: 100 }));
-    if (!files.length) break;
-    const gone = await run(box.remove(files.map((f) => `${uid}/${f.name}`)));
-    if (!gone.length) throw new Error('Зургуудыг устгаж чадсангүй. Дахин оролдоно уу.');
+  for (const bucket of ['pet-photos', 'vet-photos']) {
+    const box = supabase.storage.from(bucket);
+    for (;;) {
+      const files = await run(box.list(uid, { limit: 100 }));
+      if (!files.length) break;
+      const gone = await run(box.remove(files.map((f) => `${uid}/${f.name}`)));
+      if (!gone.length) throw new Error('Зургуудыг устгаж чадсангүй. Дахин оролдоно уу.');
+    }
   }
   await run(supabase.rpc('delete_account'));
   await logout();

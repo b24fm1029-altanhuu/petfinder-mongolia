@@ -7,6 +7,7 @@ import { Screen } from '../../components/Screen';
 import { Button, buzz, Icon, ItemRow, Note, Photo, Row, RowBones, SectionTitle, T, Tap, TextLink } from '../../components/ui';
 import { useInbox } from '../../lib/chats';
 import { titleOf } from '../../lib/format';
+import { useGate } from '../../lib/guest';
 import { useNotifs } from '../../lib/notifs';
 import { listMine, listReunited, type Reunited } from '../../lib/reports';
 import { useStore } from '../../lib/store';
@@ -18,6 +19,7 @@ export default function Home() {
   useTheme();
   const router = useRouter();
   const { user, pets } = useStore();
+  const { go } = useGate();
   const { list, error, reload } = useNearby();
   const [happy, setHappy] = useState<Reunited[]>([]);
   const [mine, setMine] = useState<Report[]>([]);
@@ -31,16 +33,19 @@ export default function Home() {
   const near = (list ?? []).filter((r) => r.kind === 'lost' && !r.mine).slice(0, 3);
 
   return (
-    <Screen tab="home" root title={`Сайн уу, ${user?.name ?? ''}`} onRefresh={() => Promise.all([reload(), loadMine()])}>
+    <Screen tab="home" root title={user ? `Сайн уу, ${user.name}` : 'PetFinder'} onRefresh={() => Promise.all([reload(), loadMine()])}>
       {Platform.OS === 'web' ? <Note icon="info">Туршилтын хувилбар. Туршиж оруулсан зараа дараа нь устгаарай, бусдад жинхэнэ зар шиг харагдана.</Note> : null}
       {chats.map((c) => <ItemRow key={c.id} on icon="message-circle" title={`${c.name}: шинэ мессеж`} text={c.last} onPress={() => router.push(`/chat/${c.id}`)} />)}
       <View style={{ gap: 12 }}>
+        <Tap accessibilityRole="button" accessibilityLabel="Яаралтай тусламж" onPress={() => router.push('/emergency')} style={s.urgent}>
+          <Icon name="siren" size={24} tint={color.red} /><View style={{ flex: 1 }}><T v="bold" c={color.red}>Яаралтай тусламж</T><T v="caption">Малын эмч рүү шууд залгах</T></View><Icon name="chevron-right" tint={color.red} />
+        </Tap>
         <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар оруулж, бусдаас тусламж авна" onPress={() => router.push('/report?kind=lost')} />
         <BigAction orange icon="hand-heart" title="Би амьтан олсон" text="Эзнийг нь олоход тусална" onPress={() => router.push('/report?kind=found')} />
         <Row style={{ alignItems: 'stretch' }}>
           <Tile icon="stethoscope" label="Малын эмнэлэг" onPress={() => router.push('/vets')} />
           <Tile icon="syringe" label="Вакцины хуваарь" onPress={() => router.push('/vaccines')} />
-          <Tile icon="sparkles" label="PET AI" onPress={() => router.push('/ai')} />
+          <Tile icon="sparkles" label="PET AI" onPress={() => go('/ai', 'ai')} />
         </Row>
       </View>
 
@@ -64,14 +69,14 @@ export default function Home() {
         <View style={{ gap: 12 }}>
           <SectionTitle title="Миний амьтад" />
           {due.map((n) => <ItemRow key={n.id} icon={n.icon} tone="orange" title={n.title} text={n.text} onPress={() => router.navigate(n.to)} />)}
-          {pets.length ? null : <ItemRow icon="plus" title="Амьтнаа бүртгэх" text="Вакцин, жин, хоолыг нь нэг дор" onPress={() => router.push('/pet-form')} />}
+          {pets.length ? null : <ItemRow icon="plus" title="Амьтнаа бүртгэх" text="Вакцин, жин, хоолыг нь нэг дор" onPress={() => go('/pet-form', 'pets')} />}
         </View>
       ) : null}
 
       <View style={{ gap: 12 }}>
         <SectionTitle title="Ойролцоо алга болсон" right={<TextLink label="Газрын зураг" arrow onPress={() => router.push('/map')} />} />
         {error ? <Note icon="circle-alert" tone="red" right={<TextLink label="Дахин" onPress={reload} />}>{error}</Note> : null}
-        {!list ? (error ? null : <RowBones count={2} />) : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Одоогоор ойролцоо зар алга.</T>}
+        {!list ? (error ? null : <RowBones count={2} />) : near.length ? near.map((r) => <ReportRow key={r.id} report={r} onPress={() => router.push(`/pet/${r.id}`)} />) : <T v="small">Одоогоор ойролцоо алга болсон амьтан алга. Шинэ зар ороход энд гарна.</T>}
       </View>
 
       {happy.length ? (
@@ -107,6 +112,7 @@ function BigAction({ icon, title, text, orange, onPress }: { icon: IconName; tit
 const s = themed(() => ({
   big: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 16 },
   bigIcon: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  urgent: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 14, backgroundColor: color.redSoft },
   tile: { flex: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   active: { padding: 16, gap: 14, borderRadius: 14, borderWidth: 2, borderColor: color.accent, backgroundColor: color.card },
 }));

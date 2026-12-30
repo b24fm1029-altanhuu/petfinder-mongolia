@@ -6,7 +6,9 @@ import { DateField, PhotoField } from '../components/pieces';
 import { PlacePicker } from '../components/PlacePicker';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, Field, Input, Note, Row, Segments, Select, T, TextLink, Toggle, toast } from '../components/ui';
-import { DISTRICTS, getMyCoords } from '../lib/geo';
+import { speciesName } from '../lib/format';
+import { DISTRICTS, getMyCoords, UB_CENTER } from '../lib/geo';
+import { useGate } from '../lib/guest';
 import { createReport } from '../lib/reports';
 import { addEvent, useStore } from '../lib/store';
 import type { Coords, Pet, Species } from '../lib/types';
@@ -42,9 +44,11 @@ export default function ReportForm() {
   const [spot, setSpot] = useState<Coords | null>(null);
   const [picking, setPicking] = useState(false);
   const [coords, setCoords] = useState<Coords | null>(null);
-  const [district, setDistrict] = useState(DISTRICTS.find((d) => d.name === user?.district)?.name ?? DISTRICTS[0]!.name);
+  const [district, setDistrict] = useState(DISTRICTS.find((d) => d.name === user?.district)?.name ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const waiting = useRef(false);
+  const { ask } = useGate();
 
   useEffect(() => {
     if (!gps) return;
@@ -52,12 +56,15 @@ export default function ReportForm() {
     getMyCoords().then((c) => {
       if (!live) return;
       setCoords(c);
-      if (!c) { setGps(false); toast('Байршил олдсонгүй. Дүүргээ сонгоно уу.'); }
+      if (!c) { setGps(false); toast('Байршил олдсонгүй. Дүүргээ сонгоно уу.', true); }
     });
     return () => { live = false; };
   }, [gps]);
 
-  const at = gps ? coords : spot ?? DISTRICTS.find((d) => d.name === district)!.coords;
+  // Бүртгэлгүй хүн эхлээд бөглөөд, бүртгүүлмэгц нь шууд нийтэлнэ.
+  useEffect(() => { if (user && waiting.current) { waiting.current = false; submit(); } }, [user]);
+
+  const at = gps ? coords : spot ?? DISTRICTS.find((d) => d.name === district)?.coords;
   const clear = (key: string) => setErrors((e) => ({ ...e, [key]: '' }));
 
   /** Бүртгэлтэй амьтны мэдээллийг маягтад бөглөнө. */
@@ -77,22 +84,22 @@ export default function ReportForm() {
   async function submit() {
     const bad: Record<string, string> = {};
     if (!photo.startsWith('data:')) bad.photo = 'Зураг оруулна уу.';
-    if (lost && !name.trim()) bad.name = 'Нэрийг нь бичнэ үү.';
-    if (!lost && !breed.trim()) bad.breed = 'Ямар харагдаж байгааг бичнэ үү.';
     if (!place.trim()) bad.place = 'Газрыг бичнэ үү.';
+    if (!gps && !spot && !district) bad.at = 'Аль хавьд болохыг заана уу.';
     setErrors(bad);
     if (Object.keys(bad).length) {
-      if (bad.photo || bad.name || bad.breed) scroll.current?.scrollTo({ y: 0, animated: true });
-      return toast(Object.values(bad)[0]!);
+      if (bad.photo) scroll.current?.scrollTo({ y: 0, animated: true });
+      return toast(Object.values(bad)[0]!, true);
     }
     if (!at) return toast('Байршлыг тань тогтоож байна. Түр хүлээнэ үү.');
+    if (!user) { waiting.current = true; return void ask('post'); }
     setBusy(true);
     try {
       const report = await createReport({
         kind: lost ? 'lost' : 'found', species, name: lost ? name.trim() : '', breed: breed.trim(), color: tint.trim(), size: lost ? size : '',
         condition: lost ? '' : condition, description: mark.trim(), place: place.trim(), lastSeenAt: date, approx: !gps && !spot, ...at,
       }, photo);
-      addEvent({ icon: 'flag', title: lost ? `${name.trim()}: зар оруулсан` : 'Олдсон амьтны зар оруулсан', text: place.trim(), to: `/pet/${report.id}` });
+      addEvent({ icon: 'flag', title: lost ? `${name.trim() || speciesName[species]}: зар оруулсан` : 'Олдсон амьтны зар оруулсан', text: place.trim(), to: `/pet/${report.id}` });
       router.replace(`/poster/${report.id}?fresh=1`);
     } catch (e) {
       toast((e as Error).message, true);
@@ -109,13 +116,11 @@ export default function ReportForm() {
       ) : null}
       <PhotoField photo={photo} error={errors.photo} onChange={(p) => { setPhoto(p); clear('photo'); }} title="Зураг оруулах" text="Нүүр нь тод харагдсан зураг" />
       <Field label="Төрөл"><Segments options={SPECIES} value={species} onChange={setSpecies} /></Field>
-      {lost ? <Field label="Нэр" error={errors.name}><Input bad={!!errors.name} value={name} onChangeText={(t) => { setName(t); clear('name'); }} placeholder="Хасар" maxLength={40} /></Field> : (
-        <Field label="Ямар харагдаж байна?" error={errors.breed}><Input bad={!!errors.breed} value={breed} onChangeText={(t) => { setBreed(t); clear('breed'); }} placeholder="Саарал, богино үстэй" maxLength={80} /></Field>
-      )}
+      {lost ? <Field label="Нэр" optional><Input value={name} onChangeText={setName} placeholder="Хасар" maxLength={40} /></Field> : null}
       <Field label={lost ? 'Сүүлд хаана харагдсан бэ?' : 'Хаанаас олсон бэ?'} error={errors.place}>
         <Input icon="map-pin" bad={!!errors.place} value={place} onChangeText={(t) => { setPlace(t); clear('place'); }} placeholder="Зайсан, 11-р хороо" maxLength={120} />
       </Field>
-      <Row><T style={{ flex: 1 }}>Би яг одоо тэнд байна</T><Toggle label="GPS байршил" on={gps} onChange={setGps} /></Row>
+      <Row><T style={{ flex: 1 }}>Би яг одоо тэнд байна</T><Toggle label="GPS байршил" on={gps} onChange={(on) => { setGps(on); clear('at'); }} /></Row>
       {gps ? (coords ? <T v="caption">Байршлыг орууллаа. Зар дээр 100 м орчим зөрүүтэй харагдана.</T> : <T v="caption">Байршлыг тогтоож байна…</T>)
         : spot ? (
           <View style={{ gap: 8 }}>
@@ -125,10 +130,10 @@ export default function ReportForm() {
         ) : (
           <>
             <Button label="Газрын зураг дээр заах" icon="map" kind="soft" onPress={() => setPicking(true)} />
-            <Field label="Эсвэл дүүргээ сонгоно уу"><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={setDistrict} /></Field>
+            <Field label="Эсвэл дүүрэг сонгоно" error={errors.at}><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={(d) => { setDistrict(d); clear('at'); }} /></Field>
           </>
         )}
-      {picking ? <PlacePicker open near={!!spot} start={spot ?? DISTRICTS.find((d) => d.name === district)!.coords} onPick={setSpot} onClose={() => setPicking(false)} /> : null}
+      {picking ? <PlacePicker open near={!!spot} start={spot ?? DISTRICTS.find((d) => d.name === district)?.coords ?? UB_CENTER} onPick={(c) => { setSpot(c); clear('at'); }} onClose={() => setPicking(false)} /> : null}
       <Field label="Хэзээ?"><DateField title="Хэзээ?" value={date} onChange={setDate} time past /></Field>
 
       <Button label={more ? 'Нэмэлт мэдээллийг хураах' : 'Нэмэлт мэдээлэл бичих'} icon={more ? 'minus' : 'plus'} kind="soft" onPress={() => setMore(!more)} />
@@ -140,11 +145,12 @@ export default function ReportForm() {
               <Field label="Өнгө"><Input value={tint} onChangeText={setTint} placeholder="Хар, хүрэн" maxLength={80} /></Field>
               <Field label="Хэмжээ"><Chips options={['Жижиг', 'Дунд', 'Том']} value={size} onChange={setSize} /></Field>
             </>
-          ) : <Field label="Байдал"><Chips options={['Эрүүл', 'Бэртсэн', 'Айсан', 'Өлссөн']} value={condition} onChange={setCondition} /></Field>}
+          ) : <><Field label="Ямар харагдаж байна?"><Input value={breed} onChangeText={setBreed} placeholder="Саарал, богино үстэй" maxLength={80} /></Field><Field label="Байдал"><Chips options={['Эрүүл', 'Бэртсэн', 'Айсан', 'Өлссөн']} value={condition} onChange={setCondition} /></Field></>}
           <Field label="Онцгой шинж"><Input value={mark} onChangeText={setMark} placeholder="Ногоон хүзүүвчтэй" maxLength={500} /></Field>
         </Card>
       ) : null}
       {lost ? null : <Note icon="triangle-alert" tone="orange">Бэртсэн бол болгоомжтой барьж, эмнэлэгт хүргээрэй.</Note>}
+      <T v="caption">Зар бүртгэлгүй хүмүүст ч харагдана. Утас, хаягаа тайлбарт бүү бичээрэй, хүмүүс чат руу чинь бичнэ.</T>
       <Button label="Зар нийтлэх" icon="check" busy={busy} onPress={submit} />
     </Screen>
   );

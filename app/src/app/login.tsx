@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Auth, EmailField, PasswordField } from '../components/Auth';
 import { Button, Note } from '../components/ui';
@@ -8,6 +8,7 @@ import { useTheme } from '../theme';
 export default function Login() {
   useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ why?: string; next?: string }>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,7 +25,7 @@ export default function Login() {
     }
   }
   return (
-    <Auth title="Тавтай морил" swap={{ question: 'Бүртгэлгүй юу?', label: 'Бүртгүүлэх', onPress: () => router.replace('/register') }}>
+    <Auth title="Тавтай морил" swap={{ question: 'Бүртгэлгүй юу?', label: 'Бүртгүүлэх', onPress: () => router.replace({ pathname: '/register', params }) }}>
       <EmailField value={email} onChange={setEmail} />
       <PasswordField value={password} onChange={setPassword} onSubmit={submit} />
       {error ? <Note icon="circle-alert" tone="red">{error}</Note> : null}

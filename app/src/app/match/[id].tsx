@@ -6,6 +6,7 @@ import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Icon, Loading, Photo, Row, SectionTitle, Sheet, T, toast } from '../../components/ui';
 import { startChat } from '../../lib/chats';
 import { titleOf } from '../../lib/format';
+import { useGate } from '../../lib/guest';
 import { findMatches, pairKey } from '../../lib/match';
 import { getReport, listNearby } from '../../lib/reports';
 import { setState, useStore } from '../../lib/store';
@@ -17,6 +18,7 @@ export default function MatchScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const { ask } = useGate();
   const { rejected } = useStore();
   const [report, setReport] = useState<Report | null>();
   const [others, setOthers] = useState<Report[]>([]);
@@ -38,6 +40,7 @@ export default function MatchScreen() {
   const top = matches.find((m) => m.report.id === first) ?? matches[0];
   const lost = report.kind === 'lost';
   async function contact() {
+    if (!ask('write')) return;
     setBusy(true);
     try {
       router.push(`/chat/${await startChat(top!.report.id)}`);

@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { toast } from '../components/ui';
 
 /** Улаанбаатарын малын эмнэлгүүд. Нийтийн лавлахаас 2026.12.30-нд авсан, утсаар батлаагүй. Хамтрагч биш. */
@@ -16,3 +16,10 @@ export const VETS: Vet[] = [
 
 export const call = (phone: string) =>
   Linking.openURL(`tel:+976${phone.replace(/\s/g, '')}`).catch(() => toast(`Залгаж чадсангүй. Дугаар: ${phone}`, true));
+
+/** Мессежийн аппыг бэлэн бичвэртэй нээнэ. Зураг мессежид өөрөө орохгүй. */
+export const sms = (phone: string, body: string) => {
+  const ios = Platform.OS === 'ios' || (Platform.OS === 'web' && /iPhone|iPad|Mac/.test(navigator.userAgent));
+  Linking.openURL(`sms:+976${phone.replace(/\s/g, '')}${ios ? '&' : '?'}body=${encodeURIComponent(body)}`).catch(() => toast(`Мессеж нээгдсэнгүй. Дугаар: ${phone}`, true));
+};
+export const HOUSE_CALLS = VETS.filter((v) => v.visits);

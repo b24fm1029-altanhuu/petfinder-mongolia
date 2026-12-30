@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Field, Input, Loading, Note, Photo, Row, T, Toggle, toast } from '../../components/ui';
 import { formatDate, formatTime, speciesName, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
+import { reportLink, shareText } from '../../lib/share';
 import { shareImage } from '../../lib/shareImage';
 import { setState, useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
@@ -39,7 +40,7 @@ export default function Poster() {
   const text = [
     `${lost ? 'АЛГА БОЛСОН' : 'ОЛДСОН АМЬТАН'}: ${titleOf(report)}`,
     ...facts.map(([k, v]) => `${k}: ${v}`), contact && `Утас: ${contact}`,
-    !report.approx && `Газрын зураг: https://www.google.com/maps/search/?api=1&query=${report.latitude},${report.longitude}`,
+    `Зураг, газрыг нь эндээс харна уу: ${reportLink(id)}`,
   ].filter(Boolean).join('\n');
 
   async function send() {
@@ -47,7 +48,7 @@ export default function Poster() {
     try {
       if (await shareImage(poster, 'Зар түгээх') === 'saved') toast('Зургийг татлаа. Файлуудаасаа илгээгээрэй.');
     } catch {
-      toast('Зураг илгээж чадсангүй. «Бичвэрээр илгээх»-ийг дарна уу.');
+      toast('Зураг илгээж чадсангүй. «Холбоосоор илгээх»-ийг дарна уу.');
     }
     setBusy(false);
   }
@@ -70,7 +71,7 @@ export default function Poster() {
         ) : null}
       </View>
       <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={send} />
-      <Button label="Бичвэрээр илгээх" icon="message-circle" kind="soft" onPress={() => { Share.share({ message: text }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); }} />
+      <Button label="Холбоосоор илгээх" icon="message-circle" kind="soft" onPress={() => shareText(text)} />
       {report.mine && !report.closed ? <Note icon="shield-check" tone="orange">{lost ? 'Хуулиар амьтнаа алдсан бол 48 цагийн дотор нутгийнхаа цагдаад мэдэгдэж бүртгүүлнэ.' : 'Хуулиар амьтан олсон хүн нутгийнхаа цагдаад мэдэгдэж бүртгүүлнэ.'}</Note> : null}
       {report.mine ? <Card>
         <Row><T v="bold" style={{ flex: 1 }}>Утасны дугаар харуулах</T><Toggle label="Утасны дугаар харуулах" on={showPhone} onChange={setShowPhone} /></Row>

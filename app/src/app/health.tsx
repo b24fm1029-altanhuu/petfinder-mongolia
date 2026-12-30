@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
-import { Share } from 'react-native';
 import { Screen } from '../components/Screen';
-import { Banner, Button, Card, Empty, ItemRow, Note, T, TextLink, toast } from '../components/ui';
+import { Banner, Button, Card, Empty, ItemRow, Note, T, TextLink } from '../components/ui';
 import { petRecord } from '../lib/ai';
 import { daysLeft, formatDate } from '../lib/format';
+import { shareText } from '../lib/share';
 import { usePet } from '../lib/store';
 import { useTheme } from '../theme';
 
@@ -32,7 +32,7 @@ export default function Health() {
       </Card>
       <Card title="Эмчид илгээх">
         <T v="small">Нас, жин, харшил, вакциныг нь нэг мессеж болгоно. Таны нэр, утас орохгүй.</T>
-        <Button label="Илгээх" icon="share-2" kind="soft" onPress={() => { Share.share({ message: petRecord(pet) }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); }} />
+        <Button label="Илгээх" icon="share-2" kind="soft" onPress={() => shareText(petRecord(pet))} />
       </Card>
       <Note icon="shield-check">Энэ зөвлөгөө малын эмчийг орлохгүй.</Note>
     </Screen>

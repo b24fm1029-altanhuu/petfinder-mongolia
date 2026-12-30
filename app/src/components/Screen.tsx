@@ -3,6 +3,7 @@ import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useInbox } from '../lib/chats';
+import { useGate } from '../lib/guest';
 import { useNotifs } from '../lib/notifs';
 import { color, font, NAV_HEIGHT, shadow, themed } from '../theme';
 import type { IconName } from './icons';
@@ -23,13 +24,18 @@ export function BottomNav({ active }: { active: TabName }) {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const unread = (useInbox().chats ?? []).some((c) => c.unread > 0);
+  const { signedIn, go } = useGate();
+  const press = (t: (typeof TABS)[number]) => {
+    if (!signedIn && (t.name === 'chats' || t.name === 'pets')) return go(t.path, t.name);
+    if (router.canDismiss()) router.dismissTo(t.path); else router.navigate(t.path);
+  };
   return (
     <View style={[s.nav, { bottom: Math.max(bottom - 8, 16) }]} accessibilityRole="tablist">
       {TABS.map((t) => {
         const on = t.name === active;
         return (
           <Pressable key={t.name} accessibilityRole="tab" accessibilityLabel={t.name === 'chats' && unread ? 'Чат, шинэ мессежтэй' : t.label} accessibilityState={{ selected: on }}
-            onPress={() => (router.canDismiss() ? router.dismissTo(t.path) : router.navigate(t.path))} style={[s.tab, on && { backgroundColor: color.mint }]}>
+            onPress={() => press(t)} style={[s.tab, on && { backgroundColor: color.mint }]}>
             <View>
               <Icon name={t.icon} size={24} tint={on ? color.accent : color.muted} />
               {t.name === 'chats' && unread ? <View style={s.dot} /> : null}
@@ -54,8 +60,9 @@ export function Header({ title, sub, back, action }: { title: string; sub?: stri
   const router = useRouter();
   const goBack = useBack();
   const unread = useNotifs().some((n) => n.isNew);
+  const { signedIn } = useGate();
   const right: Action | null = action === undefined && !back
-    ? { icon: 'bell', label: 'Мэдэгдэл', onPress: () => router.push('/notifications'), dot: unread }
+    ? !signedIn ? { icon: 'user', label: 'Нэвтрэх', onPress: () => router.push('/register') } : { icon: 'bell', label: 'Мэдэгдэл', onPress: () => router.push('/notifications'), dot: unread }
     : action ?? null;
   return (
     <Row style={{ gap: 8, minHeight: 56 }}>
