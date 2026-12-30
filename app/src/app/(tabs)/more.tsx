@@ -16,6 +16,7 @@ const GROUPS: [string, Item[]][] = [
   ]],
   ['Амьтад', [
     ['map', 'Газрын зураг', 'Алга болсон, олдсон амьтад', '/map'],
+    ['house', 'Амьтан харуулах', 'Түр харах хүн олох, өөрөө харах', '/sits'],
     ['heart', 'Гэртээ харьсан', 'Эзэнтэйгээ уулзсан амьтад', '/home-again'],
   ]],
   ['Тусламж', [
@@ -42,7 +43,7 @@ export default function More() {
           <T v="h2">{group}</T>
           <View style={s.list}>
             {items.map(([icon, title, text, to], i) => (
-              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={() => (openToGuests([to.slice(1)]) ? router.push(to as Href) : go(to, to === '/ai' ? 'ai' : 'pets'))}
+              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={() => (openToGuests([to.slice(1)]) ? router.push(to as Href) : go(to, to === '/ai' ? 'ai' : to === '/sits' ? 'sit' : 'pets'))}
                 style={({ pressed }) => [s.item, i > 0 && { borderTopWidth: 1 }, pressed && { backgroundColor: color.mint }]}>
                 <IconBox name={icon} />
                 <View style={{ flex: 1 }}><T v="bold">{title}</T><T v="caption">{text}</T></View>

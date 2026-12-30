@@ -20,13 +20,14 @@ const TABS = [undefined, 'index', 'find', 'more'];
 export const openToGuests = (segments: readonly string[]) =>
   segments[0] === '(tabs)' ? TABS.includes(segments[1]) : !segments[0] || OPEN.includes(segments[0]);
 
-export type Why = 'post' | 'write' | 'seen' | 'pets' | 'ai' | 'chats';
+export type Why = 'post' | 'write' | 'seen' | 'pets' | 'ai' | 'chats' | 'sit';
 export const WHY: Record<Why, string> = {
   post: 'Зараа нийтлэхийн тулд бүртгүүлнэ. Бөглөсөн зүйл чинь хэвээр үлдэнэ.',
   write: 'Эзэнтэй нь бичилцэхийн тулд бүртгүүлнэ.',
   seen: 'Мэдээгээ эзэнд нь илгээхийн тулд бүртгүүлнэ.',
   pets: 'Амьтныхаа бүртгэлийг хадгалахын тулд бүртгүүлнэ.',
   ai: 'PET AI-аас асуухын тулд бүртгүүлнэ.',
+  sit: 'Амьтнаа харуулах, бусдын амьтныг харахын тулд бүртгүүлнэ.',
   chats: 'Чатаа харахын тулд бүртгүүлнэ.',
 };
 

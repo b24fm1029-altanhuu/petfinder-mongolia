@@ -2,7 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 import { Screen } from '../../components/Screen';
-import { Button, Empty, Failed, Note, Photo, Row, RowBones, T, Tap } from '../../components/ui';
+import { SitPhoto } from '../../components/sitting';
+import { Button, Empty, Failed, Note, Row, RowBones, T, Tap } from '../../components/ui';
 import { refreshInbox, useInbox, type ChatInfo } from '../../lib/chats';
 import { timeAgo } from '../../lib/format';
 import { color, themed, useTheme } from '../../theme';
@@ -34,10 +35,10 @@ function ChatRow({ chat, onPress }: { chat: ChatInfo; onPress: () => void }) {
   return (
     <Tap accessibilityRole="button" accessibilityLabel={`${chat.name}${fresh ? `, ${chat.unread} шинэ мессеж` : ''}`} onPress={onPress}
       style={[s.row, fresh && { borderColor: color.accent }]} pressedStyle={{ borderColor: color.accent }}>
-      <Photo src={chat.photo} style={{ width: 60, height: 60, borderRadius: 14 }} />
+      <SitPhoto sit={chat} size={60} />
       <View style={{ flex: 1, gap: 2 }}>
         <Row style={{ gap: 8 }}><T v="bold" numberOfLines={1} style={{ flex: 1 }}>{chat.name}</T><T v="caption">{timeAgo(chat.lastAt)}</T></Row>
-        <T v="caption" numberOfLines={1}>{chat.about}{chat.closed ? ' · зар хаагдсан' : ''}</T>
+        <T v="caption" numberOfLines={1}>{chat.about}{chat.kind === 'sit' ? ' · түр харуулах' : chat.closed ? ' · зар хаагдсан' : ''}</T>
         <Row style={{ gap: 8 }}>
           <T v={fresh ? 'smallBold' : 'small'} numberOfLines={1} style={{ flex: 1 }}>{chat.lastMine ? 'Та: ' : ''}{chat.last}</T>
           {fresh ? <View style={s.count}><T v="captionBold" c={color.inverse}>{chat.unread > 99 ? '99+' : chat.unread}</T></View> : null}

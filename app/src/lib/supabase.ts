@@ -33,6 +33,7 @@ if (configured && Platform.OS !== 'web') {
 const MESSAGES: Record<string, string> = {
   too_many: 'Хэт олон удаа илгээлээ. Түр хүлээгээд дахин оролдоно уу.',
   closed: 'Энэ зар хаагдсан байна.',
+  bad_dates: 'Огноогоо шалгана уу.',
   blocked: 'Энэ хүнтэй бичилцэх боломжгүй.',
   not_found: 'Зар олдсонгүй. Устсан байж магадгүй.',
   invalid_credentials: 'И-мэйл эсвэл нууц үг буруу байна.',

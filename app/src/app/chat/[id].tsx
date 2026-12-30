@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { AppState, Pressable, TextInput, View, type ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
-import { Button, Empty, Failed, Icon, Loading, Note, Photo, Row, Sheet, T, toast } from '../../components/ui';
+import { ReportSheet, SitPhoto } from '../../components/sitting';
+import { Button, Empty, Failed, Icon, Loading, Note, Row, Sheet, T, toast } from '../../components/ui';
 import { getChat, listMessages, markRead, sendMessage, setBlocked, type ChatInfo, type ChatMessage } from '../../lib/chats';
 import { dayKey, formatTime, shortDate } from '../../lib/format';
 import { color, font, themed, useTheme } from '../../theme';
@@ -22,6 +23,7 @@ export default function ChatScreen() {
   const [error, setError] = useState('');
   const [text, setText] = useState('');
   const [sheet, setSheet] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const last = useRef(0);
   const busy = useRef(false);
 
@@ -120,16 +122,17 @@ export default function ChatScreen() {
 
   return (
     <Screen title={chat.name} scrollRef={scroll} footer={composer} action={{ icon: 'shield-check', label: 'Аюулгүй байдал', onPress: () => setSheet(true) }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Зар харах: ${chat.about}`} onPress={() => router.push(`/pet/${chat.reportId}`)} style={s.about}>
-        <Photo src={chat.photo} style={{ width: 48, height: 48, borderRadius: 10 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`Зар харах: ${chat.about}`} onPress={() => router.push(chat.sitId ? `/sit/${chat.sitId}` : `/pet/${chat.reportId}`)} style={s.about}>
+        <SitPhoto sit={chat} size={48} />
         <View style={{ flex: 1 }}>
           <T v="bold" numberOfLines={1}>{chat.about}</T>
-          <T v="caption">{chat.closed ? 'Зар хаагдсан' : chat.kind === 'lost' ? 'Алга болсон' : 'Эзнийг нь хайж байна'}{chat.owner ? ' · Таны зар' : ''}</T>
+          <T v="caption">{chat.kind === 'sit' ? (chat.chosen ? (chat.owner ? 'Энэ хүнийг сонгосон' : 'Таныг сонгосон') : chat.closed ? 'Зар нээлттэй биш' : 'Харуулах хүн хайж байна') : chat.closed ? 'Зар хаагдсан' : chat.kind === 'lost' ? 'Алга болсон' : 'Эзнийг нь хайж байна'}{chat.owner ? ' · Таны зар' : ''}</T>
         </View>
         <Icon name="chevron-right" tint={color.muted} />
       </Pressable>
+      {chat.kind === 'sit' && chat.owner && !chat.closed && !chat.blocked && messages.some((m) => !m.mine) ? <Button label="Энэ хүнд харуулах" icon="check" kind="soft" onPress={() => router.push(`/sit-agree/${id}`)} /> : null}
       {messages.length || pending.length ? null : (
-        <T v="small" style={{ textAlign: 'center' }}>Эхний мессежээ бичээрэй. Утасны дугаар харагдахгүй.</T>
+        <T v="small" style={{ textAlign: 'center' }}>Эхний мессежээ бичээрэй. {chat.kind === 'sit' && !chat.owner ? 'Өөрийгөө танилцуулж, туршлагаа хэлээрэй.' : 'Утасны дугаар харагдахгүй.'}</T>
       )}
       <View style={{ gap: 8 }}>
         {messages.map((m, i) => {
@@ -153,7 +156,9 @@ export default function ChatScreen() {
         <T v="small">Урьдчилж мөнгө бүү шилжүүлээрэй. Уулзахдаа хүнтэй газар сонгоорой.</T>
         <Button label={chat.iBlocked ? 'Буцааж нээх' : `${chat.name}: хаах`} icon="x" kind="soft" onPress={block} />
         <T v="caption">Хаасан хүн танд бичиж чадахгүй.</T>
+        <Button label="Мэдээлэх" icon="flag" kind="plain" onPress={() => { setSheet(false); setReporting(true); }} />
       </Sheet>
+      <ReportSheet open={reporting} target={{ chat: id }} onClose={() => setReporting(false)} onDone={() => poll(true)} />
     </Screen>
   );
 }

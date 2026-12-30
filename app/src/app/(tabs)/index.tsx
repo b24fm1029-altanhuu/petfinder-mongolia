@@ -47,6 +47,7 @@ export default function Home() {
           <Tile icon="syringe" label="Вакцины хуваарь" onPress={() => router.push('/vaccines')} />
           <Tile icon="sparkles" label="PET AI" onPress={() => go('/ai', 'ai')} />
         </Row>
+        <ItemRow icon="house" title="Амьтнаа харуулах" text="Түр явахдаа харах хүн олох" onPress={() => go('/sits', 'sit')} />
       </View>
 
       {mine.map((r) => (

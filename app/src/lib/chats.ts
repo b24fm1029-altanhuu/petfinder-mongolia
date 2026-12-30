@@ -7,18 +7,18 @@ import { run, supabase } from './supabase';
 import type { Kind, Sighting, Species } from './types';
 
 export type ChatInfo = {
-  id: string; reportId: string; owner: boolean; name: string; about: string; kind: Kind; photo: string; closed: boolean;
+  id: string; reportId: string | null; sitId: string | null; chosen: boolean; species: Species; owner: boolean; name: string; about: string; kind: Kind | 'sit'; photo: string; closed: boolean;
   last: string; lastAt: string; lastMine: boolean; unread: number; iBlocked: boolean; blocked: boolean;
 };
 export type ChatMessage = { id: number; body: string; at: string; mine: boolean };
 
 type Row = {
-  id: string; report_id: string; i_own: boolean; other_name: string; report_kind: Kind; report_species: Species; report_name: string; report_breed: string;
+  id: string; report_id: string | null; sit_id: string | null; chosen: boolean; i_own: boolean; other_name: string; report_kind: Kind | 'sit'; report_species: Species; report_name: string; report_breed: string;
   report_photo: string; report_status: string; last_body: string | null; last_at: string | null; last_mine: boolean | null; unread: number; i_blocked: boolean; blocked: boolean;
 };
 const fromRow = (r: Row): ChatInfo => ({
-  id: r.id, reportId: r.report_id, owner: r.i_own, name: r.other_name, about: r.report_name || r.report_breed || speciesName[r.report_species], kind: r.report_kind,
-  photo: photoUrl(r.report_photo), closed: r.report_status === 'closed', last: r.last_body ?? '', lastAt: r.last_at ?? '', lastMine: !!r.last_mine,
+  id: r.id, reportId: r.report_id, sitId: r.sit_id, chosen: r.chosen, species: r.report_species, owner: r.i_own, name: r.other_name, about: r.report_name || r.report_breed || speciesName[r.report_species], kind: r.report_kind,
+  photo: r.report_photo && photoUrl(r.report_photo), closed: r.report_status !== 'open', last: r.last_body ?? '', lastAt: r.last_at ?? '', lastMine: !!r.last_mine,
   unread: r.unread, iBlocked: r.i_blocked, blocked: r.blocked,
 });
 

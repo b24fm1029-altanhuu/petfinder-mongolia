@@ -58,7 +58,7 @@ export async function getReport(id: string): Promise<Report | null> {
   return row && fromRow(row);
 }
 
-async function upload(dataUri: string) {
+export async function uploadPetPhoto(dataUri: string) {
   const bytes = Uint8Array.from(atob(dataUri.slice(dataUri.indexOf(',') + 1)), (c) => c.charCodeAt(0));
   const path = `${myId()}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}.jpg`;
   // React Native нь Blob биш, ArrayBuffer илгээхэд найдвартай ажилладаг.
@@ -68,7 +68,7 @@ async function upload(dataUri: string) {
 
 /** photo: утаснаас сонгосон зураг (data:image/jpeg). */
 export async function createReport(input: ReportInfo, photo: string): Promise<Report> {
-  const photo_path = await upload(photo);
+  const photo_path = await uploadPetPhoto(photo);
   const { lastSeenAt, ...rest } = input;
   try {
     const row: Row = await run(supabase.from('reports').insert({ ...rest, last_seen_at: lastSeenAt, photo_path }).select().single());

@@ -188,6 +188,66 @@ test('«Гэртээ харьсан» жагсаалтад зөвхөн эзэн
   denied(await owner.db.from('reports').insert({ ...report(owner), shared: true }));
 });
 
+const sitting = (extra = {}) => ({
+  species: 'dog', pet_name: 'Хасар', mode: 'home', district: 'Хан-Уул', note: 'Өдөрт 2 удаа хоол',
+  start_at: new Date(Date.now() + 864e5).toISOString(), end_at: new Date(Date.now() + 3 * 864e5).toISOString(), ...extra,
+});
+
+test('харуулах зар: бүртгэлгүй хүнд харагдахгүй, буруу зар орохгүй', async () => {
+  const anon = createClient(URL, KEY, { auth: { persistSession: false } });
+  for (const t of ['sits', 'complaints']) denied(await anon.from(t).select());
+  denied(await anon.rpc('start_sit_chat', { sit: randomUUID() }));
+  denied(await anon.rpc('report_person', { why: 'scam', sit: randomUUID() }));
+  const add = (extra) => owner.db.from('sits').insert(sitting(extra));
+  for (const note of ['Утас 99112233', 'Залгаарай 9911 2233', '9911-2233']) denied(await add({ note }));
+  denied(await add({ end_at: new Date().toISOString() }));
+  denied(await add({ start_at: '2020-01-01', end_at: '2020-01-02' }));
+  denied(await add({ photo_path: `${friend.id}/a.jpg` }));
+  denied(await add({ status: 'agreed' }));
+  denied(await add({ owner: friend.id }));
+});
+
+test('харуулах зар: санал, сонголт, дахин нээх', async () => {
+  const sit = ok(await owner.db.from('sits').insert(sitting()).select().single());
+  const seen = async (who) => ok(await who.db.from('sits').select().eq('id', sit.id)).length;
+  assert.equal(await seen(stranger), 1);
+  denied(await friend.db.from('sits').update({ note: 'x' }).eq('id', sit.id));
+  denied(await owner.db.rpc('start_sit_chat', { sit: sit.id }));
+  const chat = ok(await friend.db.rpc('start_sit_chat', { sit: sit.id }));
+  assert.equal(ok(await friend.db.rpc('start_sit_chat', { sit: sit.id })), chat);
+  denied(await owner.db.rpc('pick_sitter', { chat })); // хараахан юу ч бичээгүй
+  ok(await friend.db.from('messages').insert({ conversation_id: chat, body: 'Би харж чадна' }));
+  denied(await friend.db.rpc('pick_sitter', { chat }));
+  denied(await stranger.db.rpc('pick_sitter', { chat }));
+  denied(await stranger.db.from('messages').insert({ conversation_id: chat, body: 'x' }));
+  const [row] = ok(await owner.db.rpc('my_chats', { chat }));
+  assert.deepEqual([row.sit_id, row.report_id, row.report_kind, row.report_name, row.chosen], [sit.id, null, 'sit', 'Хасар', false]);
+  ok(await owner.db.rpc('pick_sitter', { chat }));
+  assert.deepEqual([await seen(owner), await seen(friend), await seen(stranger)], [1, 1, 0]);
+  assert.equal(ok(await friend.db.rpc('my_chats', { chat }))[0].chosen, true);
+  denied(await stranger.db.rpc('start_sit_chat', { sit: sit.id }));
+  denied(await friend.db.rpc('set_sit_open', { sit: sit.id, value: true }));
+  ok(await owner.db.rpc('set_sit_open', { sit: sit.id, value: true }));
+  assert.equal(await seen(stranger), 1);
+  ok(await owner.db.rpc('set_sit_open', { sit: sit.id, value: false }));
+  assert.equal(await seen(stranger), 0);
+});
+
+test('хүн мэдээлэхэд хоёр тал бие биенээ харахгүй, мэдээллийг хэн ч уншихгүй', async () => {
+  const bad = await person('Муу');
+  const sit = ok(await bad.db.from('sits').insert(sitting()).select().single());
+  denied(await stranger.db.rpc('report_person', { why: 'junk', sit: sit.id }));
+  denied(await bad.db.rpc('report_person', { why: 'scam', sit: sit.id }));
+  ok(await stranger.db.rpc('report_person', { why: 'scam', sit: sit.id }));
+  assert.equal(ok(await stranger.db.from('sits').select().eq('id', sit.id)).length, 0);
+  denied(await stranger.db.rpc('start_sit_chat', { sit: sit.id }));
+  for (const who of [stranger, bad]) denied(await who.db.from('complaints').select());
+  const chat = ok(await friend.db.rpc('start_sit_chat', { sit: sit.id }));
+  denied(await stranger.db.rpc('report_person', { why: 'rude', chat }));
+  ok(await bad.db.rpc('report_person', { why: 'rude', chat }));
+  denied(await friend.db.from('messages').insert({ conversation_id: chat, body: 'x' }));
+});
+
 test('PET AI-ийн өдрийн тоог хэн ч өөрөө уншиж, өөрчилж чадахгүй', async () => {
   denied(await owner.db.rpc('ai_take', { person: owner.id, person_limit: 999, total_limit: 999 }));
   denied(await owner.db.rpc('ai_refund', { person: owner.id }));
