@@ -1,13 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { captureRef } from 'react-native-view-shot';
 import type { IconName } from '../../components/icons';
 import { Button, buzz, Failed, Icon, Loading, Photo, T, toast } from '../../components/ui';
 import { awayFor, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
+import { shareImage } from '../../lib/shareImage';
 import { getState } from '../../lib/store';
 import type { Report } from '../../lib/types';
 import { color, themed, useTheme } from '../../theme';
@@ -33,9 +32,7 @@ export default function ReunitedScreen() {
   async function share() {
     setBusy(true);
     try {
-      const uri = await captureRef(card, { format: 'jpg', quality: 0.92, result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile' });
-      if (!(await Sharing.isAvailableAsync())) throw new Error();
-      await Sharing.shareAsync(/^(file|data):/.test(uri) ? uri : `file://${uri}`, { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: 'Баяраа хуваалцах' });
+      if (await shareImage(card, 'Баяраа хуваалцах') === 'saved') toast('Зургийг татлаа. Файлуудаасаа илгээгээрэй.');
     } catch {
       toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.', true);
     }

@@ -77,3 +77,7 @@ npm run test:server
 ## Зураг, дүрс
 
 Танилцуулгын зураг: Oxford-IIIT Pet Dataset, CC BY-SA 4.0, засварласан. Дүрс: Lucide, ISC.
+
+## Вэб хувилбар (туршуулах холбоос)
+
+`npm run build:web` нь вэб хувилбарыг `docs/` хавтсанд гаргана. GitHub Pages түүнийг https://b24fm1029-altanhuu.github.io/petfinder-mongolia/ хаягаар үзүүлнэ (Settings > Pages > Deploy from a branch, `/docs`). Кодоо өөрчилсний дараа дахин ажиллуулж, `docs/`-ийг commit хийнэ. Вэб дээр утасны сануулга ажиллахгүй.

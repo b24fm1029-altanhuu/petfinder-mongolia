@@ -11,7 +11,8 @@ import { SchedulableTriggerInputTypes } from 'expo-notifications/build/Notificat
 import { setNotificationHandler } from 'expo-notifications/build/NotificationsHandler';
 import { scheduleNotificationAsync } from 'expo-notifications/build/scheduleNotificationAsync';
 
-const supported = Platform.OS !== 'web';
+/** Вэб дээр утасны сануулга байхгүй. Хугацаа нь апп дотор л харагдана. */
+export const supported = Platform.OS !== 'web';
 
 if (supported) {
   setNotificationHandler({

@@ -1,12 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import { Platform, Share, View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
+import { Share, View } from 'react-native';
 import { Screen } from '../../components/Screen';
 import { Button, Card, Empty, Field, Input, Loading, Photo, Row, T, Toggle, toast } from '../../components/ui';
 import { formatDate, formatTime, speciesName, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
+import { shareImage } from '../../lib/shareImage';
 import { setState, useStore } from '../../lib/store';
 import type { Report } from '../../lib/types';
 import { paper, themed, useTheme } from '../../theme';
@@ -43,13 +42,10 @@ export default function Poster() {
     !report.approx && `Газрын зураг: https://www.google.com/maps/search/?api=1&query=${report.latitude},${report.longitude}`,
   ].filter(Boolean).join('\n');
 
-  async function shareImage() {
+  async function send() {
     setBusy(true);
     try {
-      const uri = await captureRef(poster, { format: 'jpg', quality: 0.92, result: Platform.OS === 'web' ? 'data-uri' : 'tmpfile' });
-      if (!(await Sharing.isAvailableAsync())) throw new Error();
-      await Sharing.shareAsync(/^(file|data):/.test(uri) ? uri : `file://${uri}`, // iPhone зам дангаар нь буцаадаг
-        { mimeType: 'image/jpeg', UTI: 'public.jpeg', dialogTitle: 'Зар түгээх' });
+      if (await shareImage(poster, 'Зар түгээх') === 'saved') toast('Зургийг татлаа. Файлуудаасаа илгээгээрэй.');
     } catch {
       toast('Зураг илгээж чадсангүй. «Бичвэрээр илгээх»-ийг дарна уу.');
     }
@@ -73,7 +69,7 @@ export default function Poster() {
           <View style={s.phone}><T v="bold" c={paper.text} maxFontSizeMultiplier={1}>{lost ? 'Харсан бол залгаарай' : 'Таных бол залгаарай'}</T><T v="display" c={paper.text} maxFontSizeMultiplier={1}>{contact}</T></View>
         ) : null}
       </View>
-      <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={shareImage} />
+      <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={send} />
       <Button label="Бичвэрээр илгээх" icon="message-circle" kind="soft" onPress={() => { Share.share({ message: text }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); }} />
       {report.mine ? <Card>
         <Row><T v="bold" style={{ flex: 1 }}>Утасны дугаар харуулах</T><Toggle label="Утасны дугаар харуулах" on={showPhone} onChange={setShowPhone} /></Row>

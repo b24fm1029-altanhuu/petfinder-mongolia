@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Photo, Row, T } from '../components/ui';
+import { supported } from '../lib/reminders';
 import { color, themed, useTheme } from '../theme';
 
 const PAGES: { photo: string; title: string; text: string }[] = [
   { photo: 'hero', title: 'Алга болсон амьтнаа ол', text: 'Зар оруулбал ойролцоох хүмүүст харагдаж, тантай шууд бичилцэнэ.' },
-  { photo: 'leo', title: 'Вакциныг нь бүү март', text: 'Хугацаа нь болоход утас тань сануулна.' },
+  { photo: 'leo', title: 'Вакциныг нь бүү март', text: supported ? 'Хугацаа нь болоход утас тань сануулна.' : 'Хийлгэсэн, дараагийн өдрийг нь нэг дор хадгална.' },
   { photo: 'gin', title: 'Амьтан олсон уу?', text: 'Зураг, газрыг нь оруулаад эзнийг нь олоход туслаарай.' },
 ];
 
@@ -27,6 +28,7 @@ export default function Onboarding() {
       <View style={{ gap: 16 }}>
         <T v="display" accessibilityRole="header">{page.title}</T>
         <T c={color.muted}>{page.text}</T>
+        {supported ? null : <T v="caption">Туршилтын хувилбар</T>}
       </View>
       <View style={{ gap: 8 }}>
         <Button label="Эхлэх" icon="arrow-right" onPress={() => router.push('/register')} />

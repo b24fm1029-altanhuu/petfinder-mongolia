@@ -3,8 +3,8 @@ import { Pressable, TextInput, View, type ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PetSelect } from '../components/pieces';
 import { Screen } from '../components/Screen';
-import { Appear, Bone, Button, Card, Chip, Icon, IconBox, Photo, Row, Sheet, T, TextLink, Toggle, toast } from '../components/ui';
-import { ask, FAILED, retry, useAi } from '../lib/ai';
+import { Appear, Bone, Button, Card, Chip, Empty, Icon, IconBox, Photo, Row, Sheet, T, TextLink, Toggle, toast } from '../components/ui';
+import { aiMissing, ask, FAILED, retry, useAi } from '../lib/ai';
 import { findVets } from '../lib/geo';
 import { pickPhoto } from '../lib/photo';
 import { setState, usePet, useStore, type Settings } from '../lib/store';
@@ -23,7 +23,9 @@ export default function PetAi() {
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState('');
   const [sheet, setSheet] = useState(false);
-  const ready = !busy && (!!text.trim() || !!photo);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => { aiMissing().then(setMissing, () => {}); }, []);
+  const ready = !busy && !missing && (!!text.trim() || !!photo);
 
   useEffect(() => {
     const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
@@ -37,6 +39,16 @@ export default function PetAi() {
     ask({ text: question.trim(), photo: image || undefined });
   }
   const attach = () => pickPhoto('library').then((p) => p && setPhoto(p), (e: Error) => toast(e.message, true));
+
+  if (missing && !turns.length) {
+    return (
+      <Screen title="PET AI">
+        <Empty icon="sparkles" title="PET AI удахгүй нээгдэнэ" text="Нохой, муурын тухай асуултад монголоор хариулна. Одоогоор холбогдоогүй байна.">
+          <Button label="Ойрын малын эмнэлэг" icon="map-pin" kind="soft" onPress={findVets} />
+        </Empty>
+      </Screen>
+    );
+  }
 
   // Асуулт гадны үйлчилгээ рүү явдаг тул эхлээд хэлж, зөвшөөрөл авна.
   if (!settings.ai) {

@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import type { IconName } from '../../components/icons';
 import { HomePet, ReportRow } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
@@ -32,6 +32,7 @@ export default function Home() {
 
   return (
     <Screen tab="home" root title={`Сайн уу, ${user?.name ?? ''}`} onRefresh={() => Promise.all([reload(), loadMine()])}>
+      {Platform.OS === 'web' ? <Note icon="info">Туршилтын хувилбар. Туршиж оруулсан зараа дараа нь устгаарай, бусдад жинхэнэ зар шиг харагдана.</Note> : null}
       {chats.map((c) => <ItemRow key={c.id} on icon="message-circle" title={`${c.name}: шинэ мессеж`} text={c.last} onPress={() => router.push(`/chat/${c.id}`)} />)}
       <View style={{ gap: 12 }}>
         <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар оруулж, бусдаас тусламж авна" onPress={() => router.push('/report?kind=lost')} />
@@ -59,7 +60,7 @@ export default function Home() {
         <View style={{ gap: 12 }}>
           <SectionTitle title="Миний амьтад" />
           {due.map((n) => <ItemRow key={n.id} icon={n.icon} tone="orange" title={n.title} text={n.text} onPress={() => router.navigate(n.to)} />)}
-          {pets.length ? null : <ItemRow icon="plus" title="Амьтнаа бүртгэх" text="Вакцины хугацааг нь сануулна" onPress={() => router.push('/pet-form')} />}
+          {pets.length ? null : <ItemRow icon="plus" title="Амьтнаа бүртгэх" text="Вакцин, жин, хоолыг нь нэг дор" onPress={() => router.push('/pet-form')} />}
         </View>
       ) : null}
 

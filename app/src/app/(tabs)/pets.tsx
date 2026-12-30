@@ -6,7 +6,7 @@ import { DateField } from '../../components/pieces';
 import { Screen } from '../../components/Screen';
 import { Button, Card, Chips, Empty, Field, Icon, IconButton, Input, ItemRow, Photo, Row, Segments, Sheet, T, TextLink, toast } from '../../components/ui';
 import { ageOf, daysFromNow, daysLeft, formatDate, speciesName } from '../../lib/format';
-import { askReminders, remindersOn } from '../../lib/reminders';
+import { askReminders, remindersOn, supported } from '../../lib/reminders';
 import { getState, setState, usePet, useStore } from '../../lib/store';
 import type { Pet } from '../../lib/types';
 import { color, themed, useTheme } from '../../theme';
@@ -32,7 +32,7 @@ export default function Pets() {
   if (!pet) {
     return (
       <Screen tab="pets" root title="Миний амьтад">
-        <Empty icon="paw-print" title="Бүртгэлтэй амьтан алга" text="Амьтнаа бүртгэвэл вакцины хугацааг нь сануулна.">
+        <Empty icon="paw-print" title="Бүртгэлтэй амьтан алга" text="Амьтнаа бүртгэвэл вакцины хугацаа нь харагдана.">
           <Button label="Амьтан бүртгэх" icon="plus" onPress={() => router.push('/pet-form')} />
         </Empty>
       </Screen>
@@ -62,7 +62,7 @@ export default function Pets() {
             text={v.next ? `Дараагийнх: ${formatDate(v.next)} (${daysLeft(v.next)})` : `Хийлгэсэн: ${formatDate(v.date)}`}
             right={<IconButton name="x" label={`${v.name} устгах`} onPress={() => setDrop(v.i)} />} />
         ))}
-        {vaccines.length ? null : <T v="small">Вакцинаа нэмбэл хугацаа болоход утас тань сануулна.</T>}
+        {vaccines.length ? null : <T v="small">{supported ? 'Вакцинаа нэмбэл хугацаа болоход утас тань сануулна.' : 'Вакцинаа нэмбэл хугацаа нь энд харагдана.'}</T>}
         {needsOk && vaccines.some((v) => v.next) ? <Button label="Утсанд сануулга авах" icon="bell" kind="soft" onPress={turnOn} /> : null}
       </Card>
       <Row style={{ alignItems: 'stretch' }}>
@@ -138,7 +138,7 @@ function RecordSheet({ open, visit, pet, onClose }: { open: boolean; visit: bool
       {visit ? null : <Segments options={KINDS} value={kind} onChange={(k) => { setKind(k); setNext(daysFromNow(k === 'pill' ? 90 : 365)); }} />}
       <Field label={visit ? 'Юу хийлгэсэн бэ?' : 'Нэр'}><Input value={name} onChangeText={setName} placeholder={visit ? 'Урьдчилан сэргийлэх үзлэг' : kind === 'pill' ? 'Паразитын туулга' : 'Галзуугийн вакцин'} /></Field>
       <Field label="Хийлгэсэн өдөр"><DateField title="Хийлгэсэн өдөр" value={date} onChange={setDate} past /></Field>
-      {visit ? null : <Field label="Дараагийн өдөр" hint="Энэ өдөр болон 3 хоногийн өмнө сануулна."><DateField title="Дараагийн өдөр" value={next} onChange={setNext} /></Field>}
+      {visit ? null : <Field label="Дараагийн өдөр" hint={supported ? 'Энэ өдөр болон 3 хоногийн өмнө сануулна.' : undefined}><DateField title="Дараагийн өдөр" value={next} onChange={setNext} /></Field>}
       <Button label="Хадгалах" icon="check" onPress={save} />
     </Sheet>
   );

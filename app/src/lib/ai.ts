@@ -106,3 +106,14 @@ export function retry() {
   setState((s) => ({ ai: s.ai.slice(0, -1) }));
   ask({ text: last.text, photo: last.photo });
 }
+
+/** Түлхүүр орсон эсэхийг хоосон хүсэлтээр шалгана: асуулт тоологдохгүй, мөнгө гарахгүй. */
+export async function aiMissing(): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return false;
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/pet-ai`, {
+    method: 'POST', body: '{}',
+    headers: { authorization: `Bearer ${data.session.access_token}`, apikey: SUPABASE_KEY, 'content-type': 'application/json' },
+  });
+  return res.status === 503 && ((await res.json()) as { error?: string }).error === 'no_key';
+}

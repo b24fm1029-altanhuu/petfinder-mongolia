@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, ItemRow, Sheet, T, Toggle, toast } from '../components/ui';
-import { askReminders, testReminder } from '../lib/reminders';
+import { askReminders, supported, testReminder } from '../lib/reminders';
 import { locate } from '../lib/geo';
 import { deleteAccount, logout } from '../lib/session';
 import { setState, useStore, type Settings } from '../lib/store';
@@ -51,7 +51,7 @@ export default function SettingsScreen() {
   return (
     <Screen title="Тохиргоо">
       <Card title="Өнгө"><Chips options={THEMES} value={settings.theme} onChange={(theme) => setState((s) => ({ settings: { ...s.settings, theme } }))} /></Card>
-      {groups.map(([title, rows]) => (
+      {groups.filter(([title]) => supported || title !== 'Утасны сануулга').map(([title, rows]) => (
         <Card key={title} title={title}>
           {rows.map(([key, icon, name, text]) => <ItemRow key={key} plain icon={icon} title={name} text={text} right={<Toggle label={name} on={settings[key]} onChange={(on) => set(key, on)} />} />)}
           {title === 'Утасны сануулга' && settings.vaccine ? <Button label="Сануулгыг турших" icon="bell" kind="soft" onPress={test} /> : null}
