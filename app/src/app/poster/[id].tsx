@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Share, View } from 'react-native';
 import { Screen } from '../../components/Screen';
-import { Button, Card, Empty, Field, Input, Loading, Photo, Row, T, Toggle, toast } from '../../components/ui';
+import { Button, Card, Empty, Field, Input, Loading, Note, Photo, Row, T, Toggle, toast } from '../../components/ui';
 import { formatDate, formatTime, speciesName, titleOf } from '../../lib/format';
 import { getReport } from '../../lib/reports';
 import { shareImage } from '../../lib/shareImage';
@@ -71,6 +71,7 @@ export default function Poster() {
       </View>
       <Button label="Зургаар илгээх" icon="share-2" busy={busy} onPress={send} />
       <Button label="Бичвэрээр илгээх" icon="message-circle" kind="soft" onPress={() => { Share.share({ message: text }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.')); }} />
+      {report.mine && !report.closed ? <Note icon="shield-check" tone="orange">{lost ? 'Хуулиар амьтнаа алдсан бол 48 цагийн дотор нутгийнхаа цагдаад мэдэгдэж бүртгүүлнэ.' : 'Хуулиар амьтан олсон хүн нутгийнхаа цагдаад мэдэгдэж бүртгүүлнэ.'}</Note> : null}
       {report.mine ? <Card>
         <Row><T v="bold" style={{ flex: 1 }}>Утасны дугаар харуулах</T><Toggle label="Утасны дугаар харуулах" on={showPhone} onChange={setShowPhone} /></Row>
         {showPhone ? <Field label="Утас" hint="Зөвхөн илгээх зурган дээр гарна. Апп дотор харагдахгүй."><Input icon="phone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} onBlur={() => setState((st) => ({ user: st.user && { ...st.user, phone: phone.trim() } }))} placeholder="9900 0000" /></Field> : null}

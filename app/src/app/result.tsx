@@ -3,8 +3,8 @@ import { Share, View } from 'react-native';
 import type { IconName } from '../components/icons';
 import { Screen } from '../components/Screen';
 import { Button, Card, Empty, Icon, ItemRow, Row, T, toast } from '../components/ui';
+import { useAiReady } from '../lib/ai';
 import { ageOf } from '../lib/format';
-import { findVets } from '../lib/geo';
 import { useStore } from '../lib/store';
 import { color, useTheme } from '../theme';
 
@@ -18,6 +18,7 @@ const ICONS: IconName[] = ['utensils', 'heart-pulse', 'triangle-alert', 'stethos
 export default function Result() {
   useTheme();
   const router = useRouter();
+  const aiReady = useAiReady();
   const { symptom, pets } = useStore();
   const pet = pets.find((p) => p.id === symptom?.petId);
   if (!symptom || !pet) return <Screen tab="pets" title="Зөвлөгөө"><Empty icon="heart-pulse" title="Зөвлөгөө алга" text="Эхлээд шинж тэмдгээ сонгоно уу."><Button label="Шинж тэмдэг сонгох" onPress={() => router.replace('/symptom')} /></Empty></Screen>;
@@ -46,7 +47,8 @@ export default function Result() {
         <Button label="Илгээх" icon="share-2" kind="plain" onPress={() => Share.share({ message: summary }).catch(() => toast('Энэ төхөөрөмж дээр хуваалцах боломжгүй байна.'))} />
       </Card>
       <Card title="Эдгээр илэрвэл шууд эмнэлэгт">{['Амьсгалахад хүндрэх', 'Цустай бөөлжих', 'Ухаан алдах, таталт'].map((x) => <Row key={x}><Icon name="triangle-alert" tint={color.red} /><T v="small" c={color.text}>{x}</T></Row>)}</Card>
-      <Button label="Ойрын эмнэлэг олох" icon="stethoscope" onPress={findVets} />
+      <Button label="Малын эмнэлэгт залгах" icon="stethoscope" onPress={() => router.push('/vets')} />
+      {aiReady ? <Button label="PET AI-аас дэлгэрүүлж асуух" icon="sparkles" kind="soft" onPress={() => router.push({ pathname: '/ai', params: { q: summary } })} /> : null}
       <T v="caption">Энэ зөвлөгөөг AI биш, бэлэн дүрмээр гаргадаг.</T>
     </Screen>
   );

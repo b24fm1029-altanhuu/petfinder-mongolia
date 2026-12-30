@@ -1,30 +1,31 @@
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, TextInput, View, type ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PetSelect } from '../components/pieces';
 import { Screen } from '../components/Screen';
 import { Appear, Bone, Button, Card, Chip, Empty, Icon, IconBox, Photo, Row, Sheet, T, TextLink, Toggle, toast } from '../components/ui';
-import { aiMissing, ask, FAILED, retry, useAi } from '../lib/ai';
-import { findVets } from '../lib/geo';
+import { ask, FAILED, retry, useAi, useAiReady } from '../lib/ai';
 import { pickPhoto } from '../lib/photo';
 import { setState, usePet, useStore, type Settings } from '../lib/store';
 import { color, font, themed, useTheme } from '../theme';
 
-const STARTERS = ['Гөлгийг хэдэн удаа хооллох вэ?', 'Ямар вакцин хийлгэх вэ?', 'Муур маань шинэ гэрт дасахгүй байна', 'Нохой алга боллоо. Юу хийх вэ?'];
+const STARTERS = ['Гөлгийг хэдэн удаа хооллох вэ?', 'Гөлөгт ямар вакцин хэзээ хийлгэх вэ?', 'Нохойд ямар хоол хортой вэ?', 'Муур маань шинэ гэрт дасахгүй байна', 'Нохой алга боллоо. Юу хийх вэ?'];
 const set = (patch: Partial<Settings>) => setState((s) => ({ settings: { ...s.settings, ...patch } }));
 
 export default function PetAi() {
   useTheme();
+  const router = useRouter();
+  const { q } = useLocalSearchParams<{ q?: string }>();
   const { ai: turns, settings } = useStore();
   const pet = usePet();
   const { busy, text: answer, left } = useAi();
   const { bottom } = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(q ?? '');
   const [photo, setPhoto] = useState('');
   const [sheet, setSheet] = useState(false);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => { aiMissing().then(setMissing, () => {}); }, []);
+  const missing = useAiReady() === false;
   const ready = !busy && !missing && (!!text.trim() || !!photo);
 
   useEffect(() => {
@@ -43,8 +44,10 @@ export default function PetAi() {
   if (missing && !turns.length) {
     return (
       <Screen title="PET AI">
-        <Empty icon="sparkles" title="PET AI удахгүй нээгдэнэ" text="Нохой, муурын тухай асуултад монголоор хариулна. Одоогоор холбогдоогүй байна.">
-          <Button label="Ойрын малын эмнэлэг" icon="map-pin" kind="soft" onPress={findVets} />
+        <Empty icon="sparkles" title="PET AI удахгүй нээгдэнэ" text="Нохой, муурын тухай асуултад монголоор хариулна. Одоогоор холбогдоогүй байна. Тэр хүртэл эдгээр тусална.">
+          <Button label="Малын эмнэлэгт залгах" icon="phone" onPress={() => router.push('/vets')} />
+          <Button label="Вакцины хуваарь" icon="syringe" kind="soft" onPress={() => router.push('/vaccines')} />
+          <Button label="Шинж тэмдгээр шалгах" icon="heart-pulse" kind="plain" onPress={() => router.push('/symptom')} />
         </Empty>
       </Screen>
     );
@@ -116,11 +119,19 @@ export default function PetAi() {
   );
 }
 
+/** Хариуны сэдвээс хамаарч апп-ын хэрэгтэй хэсэг рүү холбоно. */
+const LINKS: [RegExp, string, Href][] = [
+  [/эмнэлэг|эмч/i, 'Малын эмнэлэгт залгах', '/vets'],
+  [/вакцин/i, 'Вакцины хуваарь', '/vaccines'],
+  [/зар оруул|алга болсон/i, 'Зар оруулах', '/report?kind=lost'],
+];
+
 function Answer({ text, live }: { text: string; live?: boolean }) {
+  const router = useRouter();
   return (
     <View style={[s.bubble, s.theirs]}>
       <T selectable>{text.replace(/\*\*|^#+ /gm, '')}</T>
-      {!live && /эмнэлэг|эмч/i.test(text) ? <TextLink label="Ойрын малын эмнэлэг" arrow onPress={findVets} /> : null}
+      {live ? null : LINKS.filter(([match]) => match.test(text)).map(([, label, to]) => <TextLink key={label} label={label} arrow onPress={() => router.push(to)} />)}
     </View>
   );
 }

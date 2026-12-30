@@ -6,7 +6,6 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { SvgXml } from 'react-native-svg';
-import { photoSource } from '../data/photos';
 import { getState } from '../lib/store';
 import { color, font, shadow, themed } from '../theme';
 import { ICONS, type IconName } from './icons';
@@ -93,7 +92,7 @@ export const RowBones = ({ count = 3, size = 96 }: { count?: number; size?: numb
 export function Photo({ src, style, label }: { src: string; style: StyleProp<ViewStyle>; label?: string }) {
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: color.mint }, style]}>
-      {src ? <Image source={photoSource(src)} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={label} /> : <View style={[s.center, { flex: 1 }]}><Icon name="paw-print" size={28} tint={color.green} /></View>}
+      {src ? <Image source={{ uri: src }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel={label} /> : <View style={[s.center, { flex: 1 }]}><Icon name="paw-print" size={28} tint={color.green} /></View>}
     </View>
   );
 }

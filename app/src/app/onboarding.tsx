@@ -1,43 +1,52 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Photo, Row, T } from '../components/ui';
+import { SvgXml } from 'react-native-svg';
+import { WELCOME } from '../components/art';
+import type { IconName } from '../components/icons';
+import { Logo } from '../components/Logo';
+import { Appear, Button, Icon, Row, T } from '../components/ui';
 import { supported } from '../lib/reminders';
 import { color, themed, useTheme } from '../theme';
 
-const PAGES: { photo: string; title: string; text: string }[] = [
-  { photo: 'hero', title: 'Алга болсон амьтнаа ол', text: 'Зар оруулбал ойролцоох хүмүүст харагдаж, тантай шууд бичилцэнэ.' },
-  { photo: 'leo', title: 'Вакциныг нь бүү март', text: supported ? 'Хугацаа нь болоход утас тань сануулна.' : 'Хийлгэсэн, дараагийн өдрийг нь нэг дор хадгална.' },
-  { photo: 'gin', title: 'Амьтан олсон уу?', text: 'Зураг, газрыг нь оруулаад эзнийг нь олоход туслаарай.' },
+const POINTS: [IconName, string][] = [
+  ['search', 'Алга болсон амьтны зар, газрын зураг'],
+  ['syringe', 'Вакцин, эрүүл мэндийн дэвтэр'],
+  ['stethoscope', 'Малын эмнэлгийн утас, хаяг'],
 ];
 
 export default function Onboarding() {
   useTheme();
   const router = useRouter();
-  const [i, setI] = useState(0);
-  const page = PAGES[i]!;
+  const short = useWindowDimensions().height < 600;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: color.page, padding: 20, gap: 24 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Дараагийн зураг" onPress={() => setI((i + 1) % PAGES.length)} style={s.stage}>
-        <Photo src={page.photo} style={{ flex: 1, borderRadius: 24 }} />
-      </Pressable>
-      <Row style={{ gap: 8 }}>
-        {PAGES.map((_, k) => <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${k + 1}-р хуудас`} hitSlop={12} onPress={() => setI(k)} style={{ height: 8, width: k === i ? 28 : 8, borderRadius: 4, backgroundColor: k === i ? color.brand : color.greenSoft }} />)}
-      </Row>
-      <View style={{ gap: 16 }}>
-        <T v="display" accessibilityRole="header">{page.title}</T>
-        <T c={color.muted}>{page.text}</T>
-        {supported ? null : <T v="caption">Туршилтын хувилбар</T>}
+    <View style={{ flex: 1, backgroundColor: '#153D32' }}>
+      <StatusBar style="light" />
+      <View style={{ flex: 1, minHeight: 160 }} accessible accessibilityLabel="Гэрийнхээ гадаа сууж буй нохой, муур">
+        <SvgXml xml={WELCOME} width="100%" height="100%" preserveAspectRatio="xMidYMax slice" />
       </View>
-      <View style={{ gap: 8 }}>
-        <Button label="Эхлэх" icon="arrow-right" onPress={() => router.push('/register')} />
-        <Button label="Надад бүртгэл бий" kind="plain" onPress={() => router.push('/login')} />
-      </View>
-    </SafeAreaView>
+      <SafeAreaView edges={['top']} style={s.brand} pointerEvents="none">
+        <Row style={{ gap: 10 }}><Logo size={30} light /><T v="h2" c="#FFFFFF">PetFinder</T></Row>
+      </SafeAreaView>
+      <SafeAreaView edges={['bottom']} style={s.panel}>
+        <Appear>
+          <T v="h1" accessibilityRole="header">Амьтнаа гэрт нь хамт хүргэе</T>
+        </Appear>
+        {short ? null : <View style={{ gap: 8 }}>
+          {POINTS.map(([icon, text], i) => <Appear key={text} index={i + 1}><Row><Icon name={icon} size={20} /><T v="small" style={{ flex: 1 }}>{text}</T></Row></Appear>)}
+        </View>}
+        <View style={{ gap: 4 }}>
+          <Button label="Бүртгүүлэх" onPress={() => router.push('/register')} />
+          <Button label="Нэвтрэх" kind="plain" onPress={() => router.push('/login')} />
+        </View>
+        {supported ? null : <T v="caption" style={{ textAlign: 'center' }}>Туршилтын хувилбар</T>}
+      </SafeAreaView>
+    </View>
   );
 }
 
 const s = themed(() => ({
-  stage: { flex: 1, minHeight: 200, maxHeight: 460 },
+  brand: { position: 'absolute', left: 20, top: 16 },
+  panel: { marginTop: -24, padding: 24, paddingBottom: 16, gap: 16, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: color.page },
 }));

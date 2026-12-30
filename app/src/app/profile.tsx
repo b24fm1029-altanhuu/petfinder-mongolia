@@ -40,7 +40,7 @@ export default function Profile() {
       <View style={s.card}>
         <View style={s.avatar}><Icon name="user" size={36} stroke={1.4} /></View>
         <T v="h1">{user.name}</T>
-        <T v="small">Улаанбаатар, {user.district} дүүрэг</T>
+        <T v="small">{user.district ? `Улаанбаатар, ${user.district} дүүрэг` : 'Улаанбаатар'}</T>
         <TextLink label="Засах" onPress={openEdit} />
       </View>
       <Row style={{ alignItems: 'stretch' }}>

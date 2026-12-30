@@ -3,10 +3,9 @@ import { Pressable, View } from 'react-native';
 import type { IconName } from '../../components/icons';
 import { Screen } from '../../components/Screen';
 import { Icon, IconBox, T } from '../../components/ui';
-import { findVets } from '../../lib/geo';
 import { color, themed, useTheme } from '../../theme';
 
-type Item = [icon: IconName, title: string, text: string, to: string | (() => void)];
+type Item = [icon: IconName, title: string, text: string, to: string];
 const GROUPS: [string, Item[]][] = [
   ['Миний', [
     ['flag', 'Миний зарууд', 'Оруулсан бүх зар', '/mine'],
@@ -20,7 +19,8 @@ const GROUPS: [string, Item[]][] = [
   ['Тусламж', [
     ['sparkles', 'PET AI', 'Нохой, муурын тухай асуух', '/ai'],
     ['heart-pulse', 'Бие нь муу байна', 'Шинж тэмдгээр зөвлөгөө авах', '/symptom'],
-    ['stethoscope', 'Ойрын малын эмнэлэг', 'Google Maps дээр нээнэ', findVets],
+    ['stethoscope', 'Малын эмнэлэг', 'Утас, хаяг, гэрт очдог эмч', '/vets'],
+    ['syringe', 'Вакцины хуваарь', 'Ямар вакцин хэзээ хийлгэх', '/vaccines'],
   ]],
 ];
 
@@ -34,7 +34,7 @@ export default function More() {
           <T v="h2">{group}</T>
           <View style={s.list}>
             {items.map(([icon, title, text, to], i) => (
-              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={() => (typeof to === 'string' ? router.push(to) : to())}
+              <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} onPress={() => router.push(to)}
                 style={({ pressed }) => [s.item, i > 0 && { borderTopWidth: 1 }, pressed && { backgroundColor: color.mint }]}>
                 <IconBox name={icon} />
                 <View style={{ flex: 1 }}><T v="bold">{title}</T><T v="caption">{text}</T></View>

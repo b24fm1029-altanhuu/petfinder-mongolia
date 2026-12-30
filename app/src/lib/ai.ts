@@ -1,5 +1,5 @@
 import { fetch } from 'expo/fetch';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { ageOf, formatDate, speciesName } from './format';
 import { myId } from './session';
@@ -108,12 +108,25 @@ export function retry() {
 }
 
 /** Түлхүүр орсон эсэхийг хоосон хүсэлтээр шалгана: асуулт тоологдохгүй, мөнгө гарахгүй. */
-export async function aiMissing(): Promise<boolean> {
+async function aiMissing(): Promise<boolean> {
   const { data } = await supabase.auth.getSession();
-  if (!data.session) return false;
+  if (!data.session) throw new Error('signed_out');
   const res = await fetch(`${SUPABASE_URL}/functions/v1/pet-ai`, {
     method: 'POST', body: '{}',
     headers: { authorization: `Bearer ${data.session.access_token}`, apikey: SUPABASE_KEY, 'content-type': 'application/json' },
   });
-  return res.status === 503 && ((await res.json()) as { error?: string }).error === 'no_key';
+  const { error } = (await res.json()) as { error?: string };
+  if (error !== 'no_key' && error !== 'bad_request') throw new Error(error);
+  return error === 'no_key';
+}
+
+let ready: boolean | null = null;
+const watchers = new Set<() => void>();
+/** PET AI холбогдсон эсэх. null: хараахан мэдэхгүй. Холбогдсон гэж мэдсэний дараа дахин асуухгүй. */
+export function useAiReady() {
+  const value = useSyncExternalStore((l) => { watchers.add(l); return () => watchers.delete(l); }, () => ready, () => ready);
+  useEffect(() => {
+    if (!ready) aiMissing().then((missing) => { ready = !missing; watchers.forEach((l) => l()); }, () => {});
+  }, []);
+  return value;
 }

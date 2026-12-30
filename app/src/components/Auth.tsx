@@ -1,25 +1,45 @@
+import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color } from '../theme';
-import { Logo } from './Logo';
+import { SvgXml } from 'react-native-svg';
+import { color, themed } from '../theme';
+import { PEEK } from './art';
 import { Field, Icon, Input, Row, T, TextLink } from './ui';
 
-/** Нэвтрэх, бүртгүүлэх хоёрын нийтлэг хүрээ. */
-export function Auth({ title, text, children, swap }: { title: string; text: string; children: ReactNode; swap: { question: string; label: string; onPress: () => void } }) {
+/** Нэвтрэх, бүртгүүлэх хоёрын нийтлэг хүрээ: ногоон толгой, дээрээс нь өнгийсөн амьтад, цагаан карт. */
+export function Auth({ title, text, children, swap }: { title: string; text?: string; children: ReactNode; swap: { question: string; label: string; onPress: () => void } }) {
   const { top, bottom } = useSafeAreaInsets();
+  const router = useRouter();
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.page }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: top + 8, paddingBottom: bottom + 24, gap: 20 }}>
-        <Logo size={48} />
-        <T v="display" accessibilityRole="header">{title}</T>
-        <T c={color.muted}>{text}</T>
-        {children}
-        <Row style={{ justifyContent: 'center', gap: 6 }}><T v="small">{swap.question}</T><TextLink label={swap.label} onPress={swap.onPress} /></Row>
+      <StatusBar style="light" />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={[s.head, { paddingTop: top + 12 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Буцах" hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/onboarding'))} style={s.back}>
+            <Icon name="chevron-left" tint="#FFFFFF" />
+          </Pressable>
+          <View style={{ alignItems: 'center', marginTop: -20 }}><SvgXml xml={PEEK} width={214} height={82} /></View>
+        </View>
+        <View style={[s.form, { paddingBottom: bottom + 24 }]}>
+          <View style={{ gap: 4 }}>
+            <T v="h1" accessibilityRole="header">{title}</T>
+            {text ? <T v="small">{text}</T> : null}
+          </View>
+          {children}
+          <Row style={{ justifyContent: 'center', gap: 6 }}><T v="small">{swap.question}</T><TextLink label={swap.label} onPress={swap.onPress} /></Row>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const s = themed(() => ({
+  head: { backgroundColor: '#153D32', paddingHorizontal: 16, paddingBottom: 24 },
+  back: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  form: { flexGrow: 1, marginTop: -24, padding: 24, gap: 18, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: color.page },
+}));
 
 type FieldProps = { value: string; onChange: (t: string) => void; error?: string; hint?: string };
 

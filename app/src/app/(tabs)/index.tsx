@@ -37,7 +37,11 @@ export default function Home() {
       <View style={{ gap: 12 }}>
         <BigAction icon="search" title="Амьтан маань алга болсон" text="Зар оруулж, бусдаас тусламж авна" onPress={() => router.push('/report?kind=lost')} />
         <BigAction orange icon="hand-heart" title="Би амьтан олсон" text="Эзнийг нь олоход тусална" onPress={() => router.push('/report?kind=found')} />
-        <ItemRow icon="sparkles" title="PET AI-аас асуух" text="Хоол, вакцин, зан байдал" onPress={() => router.push('/ai')} />
+        <Row style={{ alignItems: 'stretch' }}>
+          <Tile icon="stethoscope" label="Малын эмнэлэг" onPress={() => router.push('/vets')} />
+          <Tile icon="syringe" label="Вакцины хуваарь" onPress={() => router.push('/vaccines')} />
+          <Tile icon="sparkles" label="PET AI" onPress={() => router.push('/ai')} />
+        </Row>
       </View>
 
       {mine.map((r) => (
@@ -82,6 +86,10 @@ export default function Home() {
   );
 }
 
+function Tile({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return <Tap accessibilityRole="button" accessibilityLabel={label} onPress={onPress} pressedStyle={{ borderColor: color.accent }} style={s.tile}><Icon name={icon} size={26} /><T v="captionBold" style={{ textAlign: 'center' }}>{label}</T></Tap>;
+}
+
 function BigAction({ icon, title, text, orange, onPress }: { icon: IconName; title: string; text: string; orange?: boolean; onPress: () => void }) {
   const tint = orange ? color.onOrange : color.inverse;
   return (
@@ -99,5 +107,6 @@ function BigAction({ icon, title, text, orange, onPress }: { icon: IconName; tit
 const s = themed(() => ({
   big: { minHeight: 112, flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderRadius: 16 },
   bigIcon: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10, borderRadius: 14, borderWidth: 1, borderColor: color.line, backgroundColor: color.card },
   active: { padding: 16, gap: 14, borderRadius: 14, borderWidth: 2, borderColor: color.accent, backgroundColor: color.card },
 }));

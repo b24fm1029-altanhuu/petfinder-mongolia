@@ -1,10 +1,10 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Screen } from '../components/Screen';
 import { Button, Card, Chips, ItemRow, Note, SectionTitle, T, type Tone } from '../components/ui';
 import type { IconName } from '../components/icons';
 import { foods } from '../data/foods';
-import { findVets } from '../lib/geo';
 import { usePet } from '../lib/store';
 import { color, useTheme } from '../theme';
 
@@ -16,6 +16,7 @@ const GROUPS: { key: 'ok' | 'little' | 'no'; title: string; label: string; icon:
 
 export default function FoodList() {
   useTheme();
+  const router = useRouter();
   const pet = usePet();
   const [filter, setFilter] = useState<'all' | 'ok' | 'little' | 'no'>('all');
   const list = foods.map((f) => (pet?.allergy && f.allergen === pet.allergy ? { ...f, group: 'no' as const, note: `${pet.name} харшилтай` } : f));
@@ -32,7 +33,7 @@ export default function FoodList() {
       ))}
       <Card title="Буруу зүйл идсэн үү?">
         <T v="small">Шинж тэмдэг илрэхийг хүлээлгүй малын эмчид хандаарай.</T>
-        <Button label="Яаралтай эмнэлэг олох" icon="stethoscope" onPress={findVets} />
+        <Button label="Малын эмнэлэгт залгах" icon="stethoscope" onPress={() => router.push('/vets')} />
       </Card>
     </Screen>
   );

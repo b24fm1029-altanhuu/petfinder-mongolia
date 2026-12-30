@@ -76,7 +76,7 @@ npm run test:server
 
 ## Зураг, дүрс
 
-Танилцуулгын зураг: Oxford-IIIT Pet Dataset, CC BY-SA 4.0, засварласан. Дүрс: Lucide, ISC.
+Танилцуулгын зураг: `src/components/art.ts` доторх өөрсдийн зурсан SVG. Дүрс: Lucide, ISC.
 
 ## Вэб хувилбар (туршуулах холбоос)
 
