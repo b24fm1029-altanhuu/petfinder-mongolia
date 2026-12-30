@@ -1,17 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { DateField, PhotoField } from '../components/pieces';
 import { Screen, useBack } from '../components/Screen';
 import { Button, Card, Chips, Field, Input, Segments, toast } from '../components/ui';
 import { daysFromNow } from '../lib/format';
-import { addSamplePets, setState, useStore } from '../lib/store';
+import { setState, useStore } from '../lib/store';
 import type { Pet, Species } from '../lib/types';
+import { useTheme } from '../theme';
 
 const ALLERGIES = ['Байхгүй', 'Тахиа', 'Сүү', 'Улаан буудай'];
 
 export default function PetForm() {
-  const { id, first } = useLocalSearchParams<{ id?: string; first?: string }>();
+  useTheme();
+  const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const goBack = useBack();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -71,12 +73,6 @@ export default function PetForm() {
         </Card>
       ) : null}
       <Button label="Хадгалах" icon="check" onPress={submit} />
-      {first ? (
-        <View style={{ gap: 4 }}>
-          <Button label="Дараа бүртгэх" kind="plain" onPress={() => router.dismissTo('/')} />
-          <Button label="Жишээ амьтадтай үзэх" kind="plain" onPress={() => { addSamplePets(); router.dismissTo('/'); }} />
-        </View>
-      ) : null}
     </Screen>
   );
 }

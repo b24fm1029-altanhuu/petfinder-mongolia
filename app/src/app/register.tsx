@@ -1,30 +1,45 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Auth } from '../components/Auth';
-import { Button, Field, Input, Select } from '../components/ui';
-import { DISTRICTS } from '../lib/geo';
-import { signUp } from '../lib/store';
+import { Auth, EmailField, goodEmail, GreenButton, PasswordField, Pill } from '../components/Auth';
+import { Note } from '../components/ui';
+import { WHY, type Why } from '../lib/guest';
+import { register } from '../lib/session';
+import { useTheme } from '../theme';
 
 export default function Register() {
+  useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ why?: Why; next?: string }>();
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [district, setDistrict] = useState(DISTRICTS[0]!.name);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  function submit() {
+  const [busy, setBusy] = useState(false);
+  const clear = (key: string) => setErrors((e) => ({ ...e, [key]: '', all: '' }));
+  async function submit() {
     const bad: Record<string, string> = {};
     if (!name.trim()) bad.name = 'Нэрээ бичнэ үү.';
-    if (phone.trim() && phone.replace(/\D/g, '').length < 8) bad.phone = '8 оронтой дугаар бичнэ үү.';
+    if (!goodEmail(email)) bad.email = 'И-мэйл хаягаа шалгана уу.';
+    if (password.length < 8) bad.password = 'Дор хаяж 8 тэмдэгт бичнэ үү.';
     setErrors(bad);
     if (Object.keys(bad).length) return;
-    signUp({ name: name.trim(), phone: phone.trim(), email: '', district });
+    setBusy(true);
+    try {
+      const at = email.trim().toLowerCase();
+      // Сервер код шаарддаг бол код оруулах дэлгэц рүү, үгүй бол шууд нэвтэрнэ.
+      if (await register({ name: name.trim(), email: at, password, district: '' })) router.replace({ pathname: '/verify', params: { ...params, email: at, mode: 'signup' } });
+    } catch (e) {
+      setErrors({ all: (e as Error).message });
+      setBusy(false);
+    }
   }
   return (
-    <Auth title="Танилцъя" text="Мэдээлэл тань зөвхөн энэ утсанд хадгалагдана." swap={{ question: 'Бүртгэлтэй юу?', label: 'Нэвтрэх', onPress: () => router.replace('/login') }}>
-      <Field label="Таны нэр" error={errors.name}><Input icon="user" bad={!!errors.name} value={name} onChangeText={(t) => { setName(t); setErrors((e) => ({ ...e, name: '' })); }} placeholder="Номин" autoComplete="name" /></Field>
-      <Field label="Утас" optional hint="Алга болсон амьтны зар дээр ашиглана." error={errors.phone}><Input icon="phone" bad={!!errors.phone} keyboardType="phone-pad" value={phone} onChangeText={(t) => { setPhone(t); setErrors((e) => ({ ...e, phone: '' })); }} placeholder="9900 0000" autoComplete="tel" /></Field>
-      <Field label="Дүүрэг"><Select title="Дүүрэг" options={DISTRICTS.map((d) => [d.name, d.name] as const)} value={district} onChange={setDistrict} /></Field>
-      <Button label="Үргэлжлүүлэх" onPress={submit} />
+    <Auth still title="Бүртгүүлэх" text={(params.why && WHY[params.why]) || undefined} swap={{ question: 'Бүртгэлтэй юу?', label: 'Нэвтрэх', onPress: () => router.replace({ pathname: '/login', params }) }}>
+      <Pill icon="user" label="Таны нэр" error={errors.name} maxLength={40} value={name} onChangeText={(t) => { setName(t); clear('name'); }} autoComplete="name" autoCapitalize="words" />
+      <EmailField value={email} error={errors.email} onChange={(t) => { setEmail(t); clear('email'); }} />
+      <PasswordField fresh value={password} error={errors.password} onChange={(t) => { setPassword(t); clear('password'); }} onSubmit={submit} />
+      {errors.all ? <Note icon="circle-alert" tone="red">{errors.all}</Note> : null}
+      <GreenButton label="Бүртгүүлэх" busy={busy} onPress={submit} />
     </Auth>
   );
 }

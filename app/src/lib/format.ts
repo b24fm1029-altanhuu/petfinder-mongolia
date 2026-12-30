@@ -29,6 +29,12 @@ export function timeAgo(iso: string) {
   const days = Math.floor(min / 1440);
   return days === 1 ? 'өчигдөр' : `${days} хоногийн өмнө`;
 }
+/** Хэр удсан: «3 хоног», «5 цаг», «Нэг цаг хүрэхгүй». */
+export function awayFor(from: string, to?: string | null) {
+  const hours = Math.round((new Date(to ?? Date.now()).getTime() - new Date(from).getTime()) / 3600_000);
+  if (hours < 1) return 'Нэг цаг хүрэхгүй';
+  return hours < 24 ? `${hours} цаг` : `${Math.round(hours / 24)} хоног`;
+}
 export function daysLeft(iso: string) {
   const n = Math.ceil((new Date(iso).getTime() - Date.now()) / DAY);
   if (n < 0) return 'хугацаа хэтэрсэн';

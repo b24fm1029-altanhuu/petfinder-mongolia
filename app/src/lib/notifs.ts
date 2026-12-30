@@ -1,28 +1,30 @@
 import type { IconName } from '../components/icons';
-import { clinics } from '../data/samples';
-import { dayKey, daysLeft, formatTime, hoursAgo, shortDate, timeAgo } from './format';
+import { useInbox } from './chats';
+import { dayKey, daysLeft, timeAgo } from './format';
 import { useStore } from './store';
 
 export type Notif = { id: string; icon: IconName; title: string; text: string; to: string; isNew: boolean; soon?: boolean; due?: boolean };
 
 const DAY = 24 * 3600_000;
 
-/** Мэдэгдлийн жагсаалт: амьтны бүртгэл, эмчийн цаг, таны үйлдэл болон хоёр жишээ мэдэгдэл. */
+/** Мэдэгдлийн жагсаалт: ирсэн мессеж, «харсан» мэдээ, вакцин, хооллолт, миний үйлдэл. */
 export function useNotifs(): Notif[] {
-  const { events, pets, appointments, settings, readNotifs, daily } = useStore();
+  const { events, pets, settings, readNotifs, daily } = useStore();
+  const { chats, sightings } = useInbox();
   const now = Date.now();
   const list: Omit<Notif, 'isNew'>[] = [];
 
-  if (settings.match) list.push({ id: 'sample-match', icon: 'search', title: 'Балттай төстэй амьтан олдлоо', text: 'Жишээ · 1 цагийн өмнө', to: '/match/s1' });
+  for (const c of chats ?? []) {
+    if (c.unread) list.push({ id: `m-${c.id}-${c.lastAt}`, icon: 'message-circle', title: `${c.name}: шинэ мессеж`, text: c.last, to: `/chat/${c.id}` });
+  }
+  for (const x of sightings) {
+    list.push({ id: `s-${x.id}`, icon: 'eye', title: 'Амьтныг тань харсан байна', text: `${x.place} · ${timeAgo(x.sentAt)}`, to: `/pet/${x.reportId}` });
+  }
   if (settings.vaccine) {
     for (const pet of pets) for (const v of pet.vaccines) {
       if (v.next && new Date(v.next).getTime() - now < 14 * DAY) {
         list.push({ id: `v-${pet.id}-${v.name}-${v.next}`, icon: v.kind === 'pill' ? 'pill' : 'syringe', title: `${pet.name}: ${v.name.toLowerCase()}`, text: daysLeft(v.next).replace(/^./, (c) => c.toUpperCase()), to: '/pets', soon: true, due: true });
       }
-    }
-    for (const a of appointments) {
-      const at = new Date(a.at).getTime();
-      if (at > now) list.push({ id: `a-${a.clinic}-${a.at}`, icon: 'calendar', due: true, title: 'Эмчийн цаг', text: `${clinics.find((c) => c.id === a.clinic)?.name} · ${shortDate(a.at)}, ${formatTime(a.at)}`, to: `/vet/${a.clinic}` });
     }
   }
   if (settings.feeding) {
@@ -34,7 +36,6 @@ export function useNotifs(): Notif[] {
     }
   }
   events.forEach((e) => list.push({ id: e.id, icon: e.icon, title: e.title, text: `${e.text} · ${timeAgo(e.at)}`, to: e.to }));
-  if (settings.nearby) list.push({ id: 'sample-near', icon: 'map-pin', title: 'Ойролцоо шинэ зар гарлаа', text: `Жишээ · 13-р хороолол · ${timeAgo(hoursAgo(5))}`, to: '/pet/s5' });
 
   const own = new Set(events.map((e) => e.id)); // өөрийнх нь үйлдэл тул шинэ гэж тооцохгүй
   return list.map((n) => ({ ...n, isNew: !own.has(n.id) && !readNotifs.includes(n.id) }));

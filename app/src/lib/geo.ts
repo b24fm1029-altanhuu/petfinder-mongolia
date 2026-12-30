@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { useEffect, useSyncExternalStore } from 'react';
-import { usesApi } from './reports';
+import { Linking } from 'react-native';
 import { getState } from './store';
 import type { Coords } from './types';
 
@@ -54,16 +54,14 @@ const publish = (next: Center) => {
   listeners.forEach((l) => l());
 };
 
-export async function locate() {
-  publish({ ...center, ready: false, notice: '' });
-  const fallback = (notice: string) => publish({ coords: UB_CENTER, ready: true, notice });
+/** Байршлыг дахин тогтооно. Газрын зураг арилахгүйн тулд өмнө нь мэдэж байсан бол ready хэвээр үлдэнэ. */
+export async function locate(): Promise<Center> {
+  const fallback = (notice: string) => { publish({ coords: UB_CENTER, ready: true, notice }); return center; };
   if (!getState().settings.location) return fallback('Тохиргоонд байршил унтраалттай тул Сүхбаатарын талбайгаас хайж байна.');
   const me = await getMyCoords();
   if (!me) return fallback('Байршил олдсонгүй тул Сүхбаатарын талбайгаас хайж байна.');
-  if (!usesApi && distanceKm(me, UB_CENTER) > 50) {
-    return fallback('Жишээ зарууд Улаанбаатарт байгаа тул Сүхбаатарын талбайгаас хайж байна.');
-  }
   publish({ coords: me, ready: true, notice: '' });
+  return center;
 }
 
 /** ask: байршлын зөвшөөрлийг энэ дэлгэц дээр асуух эсэх. */
@@ -77,3 +75,9 @@ export function useCenter(ask = false) {
   }, [ask]);
   return value;
 }
+
+/** Утасны жинхэнэ газрын зураг дээр хайна. */
+export const searchMaps = (query: string) =>
+  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`).catch(() => {});
+export const findVets = () => searchMaps('малын эмнэлэг');
+export const openMaps = (c: Coords) => searchMaps(`${c.latitude},${c.longitude}`);
